@@ -8,19 +8,21 @@ Base methods for calendar keyboard creation and processing.
 """
 
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup,ReplyKeyboardRemove
+#from telegram import InlineKeyboardButton, InlineKeyboardMarkup,ReplyKeyboardRemove
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardRemove
+import asyncio
 import datetime
 import calendar
 import messages
 import utils
 
 
-def create_callback_data(action,year,month,day):
+def create_callback_data(action, year, month, day):
     """ Create the callback data associated to each button"""
-    return messages.CALENDAR_CALLBACK + ";" + ";".join([action,str(year),str(month),str(day)])
+    return messages.CALENDAR_CALLBACK + ";" + ";".join([action, str(year), str(month), str(day)])
 
 
-def create_calendar(year=None,month=None):
+async def create_calendar(year=None,month=None):
     """
     Create an inline keyboard with the provided year and month
     :param int year: Year to use in the calendar, if None the current year is used.
@@ -31,16 +33,17 @@ def create_calendar(year=None,month=None):
     if year == None: year = now.year
     if month == None: month = now.month
     data_ignore = create_callback_data("IGNORE", year, month, 0)
-    keyboard = []
+
+    Markup = InlineKeyboardMarkup(row_width=7, )
+
     #First row - Month and Year
-    row=[]
-    row.append(InlineKeyboardButton(calendar.month_name[month]+" "+str(year),callback_data=data_ignore))
-    keyboard.append(row)
+    Markup.row(InlineKeyboardButton(calendar.month_name[month]+" "+str(year),callback_data=data_ignore))
+
     #Second row - Week Days
     row=[]
-    for day in ["Mo","Tu","We","Th","Fr","Sa","Su"]:
+    for day in ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"]:
         row.append(InlineKeyboardButton(day,callback_data=data_ignore))
-    keyboard.append(row)
+    Markup.add(*row)
 
     my_calendar = calendar.monthcalendar(year, month)
     for week in my_calendar:
@@ -49,24 +52,24 @@ def create_calendar(year=None,month=None):
             if(day==0):
                 row.append(InlineKeyboardButton(" ",callback_data=data_ignore))
             else:
-                if day in [8, 9]:
+                if day in [9, 29]:
                     row.append(InlineKeyboardButton(f'{day}🎸', callback_data=create_callback_data("DAY",year,month,day)))
                 else:
                     row.append(InlineKeyboardButton(day, callback_data=create_callback_data("DAY",year,month,day)))
-
-        keyboard.append(row)
+        Markup.add(*row)
 
     #Last row - Buttons
     row=[]
     row.append(InlineKeyboardButton("<",callback_data=create_callback_data("PREV-MONTH",year,month,day)))
     row.append(InlineKeyboardButton(" ",callback_data=data_ignore))
     row.append(InlineKeyboardButton(">",callback_data=create_callback_data("NEXT-MONTH",year,month,day)))
-    keyboard.append(row)
+    Markup.add(*row)
 
-    return InlineKeyboardMarkup(keyboard)
+    return Markup
 
 
-def process_calendar_selection(update,context):
+# Функция обновления календаря
+async def process_calendar_selection(callback, bot):
     """
     Process the callback_query. This method generates a new calendar if forward or
     backward is pressed. This method should be called inside a CallbackQueryHandler.
@@ -75,32 +78,43 @@ def process_calendar_selection(update,context):
     :return: Returns a tuple (Boolean,datetime.datetime), indicating if a date is selected
                 and returning the date if so.
     """
-    ret_data = (False,None)
-    query = update.callback_query
+
+    ret_data = (False, None)
+    query = callback
     # print(query)
     (_,action,year,month,day) = utils.separate_callback_data(query.data)
     curr = datetime.datetime(int(year), int(month), 1)
+
     if action == "IGNORE":
-        context.bot.answer_callback_query(callback_query_id= query.id)
+        await bot.answer_callback_query(callback_query_id=query.id)
     elif action == "DAY":
-        context.bot.edit_message_text(text=query.message.text,
-            chat_id=query.message.chat_id,
+        await bot.edit_message_text(text=query.message.text,
+            chat_id=query.message.chat.id,
             message_id=query.message.message_id
             )
-        ret_data = True,datetime.datetime(int(year),int(month),int(day))
+        ret_data = True, datetime.datetime(int(year), int(month), int(day))
     elif action == "PREV-MONTH":
         pre = curr - datetime.timedelta(days=1)
-        context.bot.edit_message_text(text=query.message.text,
-            chat_id=query.message.chat_id,
+
+        # Создаём задачу по созданию календаря
+        task_create_calendar = asyncio.create_task(create_calendar(int(pre.year),int(pre.month)))
+
+        await bot.edit_message_text(text=query.message.text,
+            chat_id=query.message.chat.id,
             message_id=query.message.message_id,
-            reply_markup=create_calendar(int(pre.year),int(pre.month)))
+            reply_markup=await task_create_calendar)
+
     elif action == "NEXT-MONTH":
         ne = curr + datetime.timedelta(days=31)
-        context.bot.edit_message_text(text=query.message.text,
-            chat_id=query.message.chat_id,
+
+        # Создаём задачу по созданию календаря
+        task_create_calendar = asyncio.create_task(create_calendar(int(ne.year),int(ne.month)))
+
+        await bot.edit_message_text(text=query.message.text,
+            chat_id=query.message.chat.id,
             message_id=query.message.message_id,
-            reply_markup=create_calendar(int(ne.year),int(ne.month)))
+            reply_markup=await task_create_calendar)
     else:
-        context.bot.answer_callback_query(callback_query_id= query.id,text="Something went wrong!")
+        await bot.answer_callback_query(callback_query_id= query.id,text="Something went wrong!")
         # UNKNOWN
     return ret_data

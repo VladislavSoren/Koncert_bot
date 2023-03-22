@@ -3,85 +3,67 @@ from dotenv import load_dotenv, find_dotenv
 import os
 import logging
 
-from telegram.ext import Updater,CallbackQueryHandler,CommandHandler, CallbackContext
-from telegram import  ReplyKeyboardRemove,ParseMode, Update, InputFile
-
 import telegramcalendar
 import utils
 import messages
-import time
+
+import asyncio
+
+# Импортируем необходимые модули аиограма
+from aiogram import Bot, Dispatcher, executor, types
+from aiogram.dispatcher import FSMContext
+from aiogram.dispatcher.filters.state import State, StatesGroup
+from aiogram.contrib.fsm_storage.memory import MemoryStorage
+from aiogram.types import ParseMode, ReplyKeyboardRemove
 
 
 # Конфиденциальные данные
 load_dotenv(find_dotenv()) # погрузка .env
-TOKEN = os.getenv('TG_MUSIC_TOKEN_VLADKONC')
+API_TOKEN = os.getenv('TG_ADMIN_TOKEN')
 
-# Информация о каналах
-TG_CHANNELS_DICT = {
-    'https://t.me/brewers4' : -1001740644213,
-    'https://t.me/fogowldev' : -1001857309763,
-}
-ID_TG_CHANNEL = -1001740644213
-NAME_TG_CHANNEL = 'https://t.me/brewers4'
+# Создание экземпляра бота
+bot = Bot(token=API_TOKEN)
+storage = MemoryStorage()
+dp = Dispatcher(bot, storage=storage)
 
+# Параметры логирования
 logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
-
 logger = logging.getLogger(__name__)
 
-def start(update, context):
-    context.bot.send_message(
-        chat_id=update.message.chat_id,
-        text=messages.start_message.format(update.message.from_user.first_name),
+
+@dp.message_handler(commands=['start'], state='*')
+async def start(message, state: FSMContext):
+    await bot.send_message(
+        chat_id=message.chat.id,
+        text=messages.start_message.format(message.from_user.first_name),
         parse_mode=ParseMode.HTML)
 
+
 # A simple command to display the calender
-def calendar_handler(update, context):
-    update.message.reply_text(text=messages.calendar_message,
-                    reply_markup=telegramcalendar.create_calendar())
+@dp.message_handler(commands=['calendar'], state='*')
+async def calendar_handler(message, state: FSMContext):
+
+    task = asyncio.create_task(telegramcalendar.create_calendar())
+
+    await bot.send_message(
+        chat_id=message.chat.id,
+        text=messages.calendar_message,
+        reply_markup=await task)
 
 
-def inline_handler(update, context):
-    query = update.callback_query
-    (kind, _, _, _, _) = utils.separate_callback_data(query.data)
+# Ловим нажатие на календарь
+@dp.callback_query_handler()
+async def event_callback(callback: types.CallbackQuery):
+
+    (kind, _, _, _, _) = utils.separate_callback_data(callback.data)
     if kind == messages.CALENDAR_CALLBACK:
-        inline_calendar_handler(update, context)
-
+        task = asyncio.create_task(inline_calendar_handler(callback))
+        answer = await task
+    # await bot.send_message(chat_id=callback.from_user.id, text=answer)
 
 
 urls_photo_dict = {
-    '2023-03-08' : [['https://vladimirkoncert.ru/upload/2022/09/22/ZHelannaya.jpeg.image.resize-350_496_inside_.85cd7275bbd60fa79aa605fc5f6f9377.jpeg',
-                    'https://vladimirkoncert.ru/upload/2022/12/17/molodezhnoe%20dvizhenie.png.image.resize-350_496_inside_.c66fd966710b955d8517bca7d25857c3.png',
-                    'https://vladimirkoncert.ru/upload/2022/12/19/quote-2022-12-18-a64f21f16bd0678323945b9f70e5bc24.jpeg.image.resize-350_496_inside_.ec7c40b3627d2517df0cdc9e564503e8.jpeg',
-                    'https://vladimirkoncert.ru/upload/2023/01/18/8%20marta.jpeg.image.resize-350_496_inside_.af3ee02a32749e970a53c7aa12ca226c.jpeg',
-                    'https://vladimirkoncert.ru/upload/2023/01/31/A4_Mari_Kraimbreri_2023%20(1).jpeg.image.resize-350_496_inside_.506ad9cf2a1a3db0a4fd9653b2396286.jpeg',
-                    'https://vladimirkoncert.ru/upload/2023/02/01/A3_PerFormen_1%20(1).jpeg.image.resize-350_496_inside_.66a95f05129f37ddeb0a2e28f1d29f29.jpeg',
-                    'https://vladimirkoncert.ru/upload/2023/02/08/Afisha%20na%20Vladkontsert.jpeg.image.resize-350_496_inside_.4c7fca2c5544012c5f299f4638f0d4b1.jpeg',],
-                    ['https://vladimirkoncert.ru/shows/1485-SPEKTAKL-ZHELANNAYA',
-                     'https://vladimirkoncert.ru/shows/1786-MOLODEZHNOE-DVIZHENIE',
-                     'https://vladimirkoncert.ru/shows/1909-MASTER-KLASS-ZOLOTAYA-KHOKHLOMA',
-                     'https://vladimirkoncert.ru/shows/1959-PRAZDNICHNYI-KONTSERT-PERVOE-DYKHANIE-VESNY',
-                     'https://vladimirkoncert.ru/shows/1997-Mari-Kraimbreri',
-                     'https://vladimirkoncert.ru/shows/1970-Vokalnaya-gruppa-PERFOMEN-s-programmoi-NEZEMNAYA',
-                     'https://vladimirkoncert.ru/shows/2019-KONTSERTNAYA-PROGRAMMA-YARCHE-VSEKH-BRILLIANTOV-MIRA',
-                     ]],
-
-    '2023-03-08': [[
-                       'https://vladimirkoncert.ru/upload/2022/09/22/ZHelannaya.jpeg.image.resize-350_496_inside_.85cd7275bbd60fa79aa605fc5f6f9377.jpeg',
-                       'https://vladimirkoncert.ru/upload/2022/12/17/molodezhnoe%20dvizhenie.png.image.resize-350_496_inside_.c66fd966710b955d8517bca7d25857c3.png',
-                       'https://vladimirkoncert.ru/upload/2022/12/19/quote-2022-12-18-a64f21f16bd0678323945b9f70e5bc24.jpeg.image.resize-350_496_inside_.ec7c40b3627d2517df0cdc9e564503e8.jpeg',
-                       'https://vladimirkoncert.ru/upload/2023/01/18/8%20marta.jpeg.image.resize-350_496_inside_.af3ee02a32749e970a53c7aa12ca226c.jpeg',
-                       'https://vladimirkoncert.ru/upload/2023/01/31/A4_Mari_Kraimbreri_2023%20(1).jpeg.image.resize-350_496_inside_.506ad9cf2a1a3db0a4fd9653b2396286.jpeg',
-                       'https://vladimirkoncert.ru/upload/2023/02/01/A3_PerFormen_1%20(1).jpeg.image.resize-350_496_inside_.66a95f05129f37ddeb0a2e28f1d29f29.jpeg',
-                       'https://vladimirkoncert.ru/upload/2023/02/08/Afisha%20na%20Vladkontsert.jpeg.image.resize-350_496_inside_.4c7fca2c5544012c5f299f4638f0d4b1.jpeg', ],
-                   ['https://vladimirkoncert.ru/shows/1485-SPEKTAKL-ZHELANNAYA',
-                    'https://vladimirkoncert.ru/shows/1786-MOLODEZHNOE-DVIZHENIE',
-                    'https://vladimirkoncert.ru/shows/1909-MASTER-KLASS-ZOLOTAYA-KHOKHLOMA',
-                    'https://vladimirkoncert.ru/shows/1959-PRAZDNICHNYI-KONTSERT-PERVOE-DYKHANIE-VESNY',
-                    'https://vladimirkoncert.ru/shows/1997-Mari-Kraimbreri',
-                    'https://vladimirkoncert.ru/shows/1970-Vokalnaya-gruppa-PERFOMEN-s-programmoi-NEZEMNAYA',
-                    'https://vladimirkoncert.ru/shows/2019-KONTSERTNAYA-PROGRAMMA-YARCHE-VSEKH-BRILLIANTOV-MIRA',
-                    ]],
 
     '2023-03-09': [[
                        'https://vladimirkoncert.ru/upload/2023/02/02/PHOTO-2023-02-01-16-36-15%20(2).jpeg.image.resize-350_496_inside_.ba5cab2cd4cee76ffe16ffb43984b706.jpeg',
@@ -92,45 +74,50 @@ urls_photo_dict = {
                     'https://vladimirkoncert.ru/shows/1989-MOIDODYR-VOLGOGRADSKII-TEATR-KUKOL',
                     ]],
 
+    '2023-03-29': [[
+        'https://www.ivanovokoncert.ru/upload/2022/11/22/gruppa_11.jpeg.image.resize-370_370_inside_.693843dd226a040ffbb471c63a216f8d.jpeg',
+        'https://www.ivanovokoncert.ru/upload/2021/09/01/Skazka%20o%20rybake%20i%20rybke.jpeg.image.resize-370_370_inside_.f24265f187356a49605d9a3e484b40d1.jpeg',
+        'https://www.ivanovokoncert.ru/upload/2023/02/04/22%20aprelya.png.image.resize-370_370_inside_.86ad5c94d6a5e501216e97fcf733af39.png',
+    'https://www.ivanovokoncert.ru/upload/2023/02/09/Mata%20KHari.jpeg.image.resize-370_370_inside_.198cc73430cbbbc050bb9bf3101d5e58.jpeg',],
+        ['https://www.ivanovokoncert.ru/shows/439-GRUPPA-PYATERO',
+         'https://www.ivanovokoncert.ru/shows/1537-SKAZKA-O-RYBAKE-I-RYBKE',
+         'https://www.ivanovokoncert.ru/shows/1997-NA-BOIKOM-MESTE',
+         'https://www.ivanovokoncert.ru/shows/2369-MYUZIKL-MATA-KHARI-LYUBOV-I-SHPIONAZH',
+         ]],
 
 }
 
-def inline_calendar_handler(update, context):
+
+# Возвращаем события на выбранную дату
+async def inline_calendar_handler(callback):
 
     global urls_photo_dict
 
-    selected, date = telegramcalendar.process_calendar_selection(update, context)
+    # await bot.send_message(chat_id=callback.from_user.id, text='Пошёл процесс')
+
+    task = asyncio.create_task(telegramcalendar.process_calendar_selection(callback, bot))
+    selected, date = await task
+
+    # Если дата выбрана, то возвращаем коллаж событий
     if selected:
-        context.bot.send_message(chat_id=update.callback_query.from_user.id,
+        await bot.send_message(chat_id=callback.from_user.id,
                         text=messages.calendar_response_message % (date.strftime("%d/%m/%Y")),
                         reply_markup=ReplyKeyboardRemove())
         date = str(date)[:10]
-
         try:
+            media = types.MediaGroup()
             for url_photo, url_website in zip(urls_photo_dict[date][0], urls_photo_dict[date][1]):
-                # Находим нужное фото в базе по дате концерта и отправляем узеру
-                context.bot.send_photo(chat_id=update.callback_query.from_user.id,
-                                        photo=url_photo,
-                                       # caption='''<b>Подробнее</b>. <i>Source</i>: <a href="https://vladimirkoncert.ru/shows/1485-SPEKTAKL-ZHELANNAYA">Pixabay</a>''',
-                                       caption=f''' <i><a href="{url_website}">Подробнее</a></i> ''',
-                                       parse_mode=ParseMode.HTML)
-                time.sleep(2)
+                url_website_html = f''' <i><a href="{url_website}"><b>..........💸КУПИТЬ БИЛЕТ {url_website[-10:]}💸..........</b></a></i> '''
+                media.attach_photo(url_photo, url_website_html, parse_mode=ParseMode.HTML)
+            await bot.send_media_group(callback.from_user.id, media=media)
         except KeyError:
-            context.bot.send_message(chat_id=update.callback_query.from_user.id,
+            await bot.send_message(chat_id=callback.from_user.id,
                                      text='На данную дату нет мероприятий, попробуйте другую.')
         finally:
-            context.bot.send_message(chat_id=update.callback_query.from_user.id,
+            await bot.send_message(chat_id=callback.from_user.id,
                                  text=messages.after_photo_event_message)
+    return 'Готово!'
 
 
-if TOKEN == "": print("Please write TOKEN into file")
-else:
-    updater = Updater(TOKEN,use_context=True)
-    dp=updater.dispatcher
-
-    dp.add_handler(CommandHandler("start",start))
-    dp.add_handler(CommandHandler("calendar",calendar_handler))
-    dp.add_handler(CallbackQueryHandler(inline_handler))
-
-    updater.start_polling()
-    updater.idle()
+if __name__ == '__main__':
+    executor.start_polling(dp, skip_updates=True)
