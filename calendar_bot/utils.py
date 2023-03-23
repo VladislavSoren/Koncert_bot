@@ -1,6 +1,6 @@
 def separate_callback_data(data):
     """ Separate the callback data"""
-    return data.split(";")
+    return (data.split(";"))
 
 
 def reformat_persian_date(date: str) -> str:

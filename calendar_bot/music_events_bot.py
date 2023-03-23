@@ -14,8 +14,8 @@ from aiogram import Bot, Dispatcher, executor, types
 from aiogram.dispatcher import FSMContext
 from aiogram.dispatcher.filters.state import State, StatesGroup
 from aiogram.contrib.fsm_storage.memory import MemoryStorage
-from aiogram.types import ParseMode, ReplyKeyboardRemove
-
+from aiogram.types import ParseMode, ReplyKeyboardRemove, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.utils.deep_linking import get_start_link, decode_payload, _create_link
 
 # Конфиденциальные данные
 load_dotenv(find_dotenv()) # погрузка .env
@@ -32,12 +32,27 @@ logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s
 logger = logging.getLogger(__name__)
 
 
-@dp.message_handler(commands=['start'], state='*')
-async def start(message, state: FSMContext):
-    await bot.send_message(
-        chat_id=message.chat.id,
-        text=messages.start_message.format(message.from_user.first_name),
-        parse_mode=ParseMode.HTML)
+# Инициализация пользователя ИЛИ отправка ссылки на выбранный концерт
+@dp.message_handler(commands=["start"], state='*')
+async def handler(message: types.Message):
+
+    # Получаем значение стартовой реферальной ссылки на диалог юзера с ботом
+    args = message.get_args()
+
+    # Если значение - пустая строка, то отправляем обычное приветствие с календарём
+    if args == '':
+        await bot.send_message(
+            chat_id=message.chat.id,
+            text=messages.start_message.format(message.from_user.first_name),
+            parse_mode=ParseMode.HTML)
+    # Если строка НЕ пустая, то отправляем пользователю ссылку на концерт и регистрируем событие в БД
+    else:
+        # Декодируем часть ссылки на концерт и ищем соответствие в базе
+        reference = decode_payload(args)
+        for url_event in  urls_photo_dict['2023-03-29'][1]:
+            if reference in url_event:
+                await message.answer(f"Приобретите билет по ссылке {url_event}") #здесь в  reference должен быть юзернейм, того кто создал ссылку
+                break
 
 
 # A simple command to display the calender
@@ -56,11 +71,18 @@ async def calendar_handler(message, state: FSMContext):
 @dp.callback_query_handler()
 async def event_callback(callback: types.CallbackQuery):
 
-    (kind, _, _, _, _) = utils.separate_callback_data(callback.data)
+    # Получаем кортэж с информацией выбранной даты вида ['CALENDAR', 'DAY', '2023', '3', '29']
+    callback_data_tuple = utils.separate_callback_data(callback.data)
+    kind = callback_data_tuple[0]
+
+    # Если нулевой элемент 'CALENDAR'
     if kind == messages.CALENDAR_CALLBACK:
         task = asyncio.create_task(inline_calendar_handler(callback))
         answer = await task
-    # await bot.send_message(chat_id=callback.from_user.id, text=answer)
+    else:
+        await bot.send_message(chat_id=callback.from_user.id,
+                        text=callback.data)
+
 
 
 urls_photo_dict = {
@@ -84,7 +106,6 @@ urls_photo_dict = {
          'https://www.ivanovokoncert.ru/shows/1997-NA-BOIKOM-MESTE',
          'https://www.ivanovokoncert.ru/shows/2369-MYUZIKL-MATA-KHARI-LYUBOV-I-SHPIONAZH',
          ]],
-
 }
 
 
@@ -92,8 +113,6 @@ urls_photo_dict = {
 async def inline_calendar_handler(callback):
 
     global urls_photo_dict
-
-    # await bot.send_message(chat_id=callback.from_user.id, text='Пошёл процесс')
 
     task = asyncio.create_task(telegramcalendar.process_calendar_selection(callback, bot))
     selected, date = await task
@@ -107,13 +126,20 @@ async def inline_calendar_handler(callback):
         try:
             media = types.MediaGroup()
             for url_photo, url_website in zip(urls_photo_dict[date][0], urls_photo_dict[date][1]):
-                url_website_html = f''' <i><a href="{url_website}"><b>..........💸КУПИТЬ БИЛЕТ {url_website[-10:]}💸..........</b></a></i> '''
+
+                # Получаем Deep_link ссылку на вход в бота ИЗ части ссылки на событие
+                start_link = await get_start_link(str(url_website)[-20:], encode=True)
+                url_website_html = f''' <i><a href="{start_link}"><b>..........💸КУПИТЬ БИЛЕТ {url_website[-20:]}💸..........</b></a></i> '''
+
                 media.attach_photo(url_photo, url_website_html, parse_mode=ParseMode.HTML)
             await bot.send_media_group(callback.from_user.id, media=media)
         except KeyError:
             await bot.send_message(chat_id=callback.from_user.id,
                                      text='На данную дату нет мероприятий, попробуйте другую.')
         finally:
+            await bot.send_message(chat_id=callback.from_user.id,
+                                 text='Для приобретения билета нажмите на ссылку под постером "Купить билет" и нажмите СТАРТ')
+
             await bot.send_message(chat_id=callback.from_user.id,
                                  text=messages.after_photo_event_message)
     return 'Готово!'
