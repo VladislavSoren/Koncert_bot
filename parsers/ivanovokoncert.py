@@ -1,3 +1,5 @@
+import time
+
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -29,10 +31,10 @@ def get_expected_events(website):
     prod_imgs = []
     prod_names = []
     prod_places = []
-    prod_date_numbers = []
-    prod_date_months = []
-    prod_date_times = []
-    prod_date_full = []
+    url_addresses_events = []
+    prod_descriptions = []
+    prod_timedates = []
+    prod_date_years = []
 
     try:
         driver.get(website)
@@ -48,8 +50,12 @@ def get_expected_events(website):
             # Нажимаем на элемент
             find_site.click()
 
+
+
             # Открываем URL
             driver_2.get(find_site.parent.current_url)
+
+            driver.execute_script("window.history.go(-1)")
 
             # Ищем элементы по заданному пути
 
@@ -62,45 +68,23 @@ def get_expected_events(website):
             soup = BeautifulSoup(product_html, 'html.parser')
 
             # Ищем требуемые элементы на странице
-            prod_img = soup.find_all('img')[0]['src']
-            prod_name = soup.find('h3').text
-            prod_place = soup.find('p').text
-            prod_date_number = soup.find_all('span')[9].text
-            prod_date_month = soup.find_all('span')[10].text
-            prod_date_time = soup.find_all('p')[9].text
-            prod_date = soup.find_all('div')[9]['content']
-
+            prod_img = soup.find_all('img', class_='show-image')[0]['src']
+            prod_name = soup.find_all('div', class_='header-cart')[0].text
+            prod_place = soup.find_all('div', class_='place-cart')[0].text
+            prod_timedate = soup.find_all('div', class_='date-entertem')[0].text
+            prod_date_year = soup.find_all('div', class_='date-entertem')[0]['content']
+            prod_description = soup.find_all('div', class_='decription-cart')[0].text
 
 
             # Аппендим данные
             prod_imgs.append(prod_img)
-            #prod_payment_links.append(prod_payment_link)
             prod_names.append(prod_name)
             prod_places.append(prod_place)
-            prod_date_numbers.append(prod_date_number)
-            prod_date_months.append(prod_date_month)
-            prod_date_times.append(prod_date_time)
-            prod_date_full.append(prod_date)
+            prod_date_years.append(prod_date_year)
+            prod_timedates.append(prod_timedate)
+            prod_descriptions.append(prod_description)
 
 
-
-
-
-            # prod_ref = ":::ссылка:::" + soup.find_all('a')[0]['href']
-            # prod_img = soup.find_all('img')[0]['src']
-            # prod_name = soup.find('div', 'productItem__name').text
-            # prod_style = soup.find('div', 'productItem__style').text
-            # prod_tth = soup.find('div', 'productItem__tth').text
-            # prod_descript = soup.find('div', 'productItem__description').text
-
-            #driver_2.close()
-            #driver_2.quit()
-
-            # Пауза в 1 сек
-            #WebDriverWait(driver_2, timeout=10)
-
-            # Переключаемся на главную страницу
-            driver.switch_to.default_content()
 
     except Exception as e:
         print(e)
@@ -108,6 +92,8 @@ def get_expected_events(website):
     finally:
         driver.close()
         driver.quit()
+        driver_2.close()
+        driver_2.quit()
 
     return prod_imgs
 
