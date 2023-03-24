@@ -1,0 +1,5 @@
+aiogram==2.25.1
+python-dotenv==0.21.1
+selenium==4.8.0
+beautifulsoup==4.11.2
+XlsxWriter==3.0.9
