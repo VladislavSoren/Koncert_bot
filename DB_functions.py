@@ -17,7 +17,7 @@ warnings.filterwarnings('ignore')
 
 import logging
 
-logging.basicConfig(level=logging.INFO, filename="py_log.log",filemode="w",
+logging.basicConfig(level=logging.INFO, filename="py_log.log", filemode="w",
                     format="%(asctime)s %(levelname)s %(message)s")
 
 
@@ -272,3 +272,33 @@ def update_values(name_BD, name_table, user, password, host, port, name_column, 
             cursor.execute(sql)
             # фиксируем изменеия *ВАЖНО!
             con.commit()
+
+
+# Функция получения строк по дате
+def get_rows_by_date(name_BD, name_table, user, password, host, port, date, cols):
+    connection = create_connection(name_BD, user, password, host, port)
+    table = pd.io.sql.read_sql(f'''SELECT {cols} FROM {name_table} WHERE "dates_year_mon_day"='{date}' ''', connection)
+    connection.close()
+    return table
+
+
+# Функция получения всех дат с событиями текущего месяца
+def get_dates_with_events(name_BD, name_table, user, password, host, port, col_name, value):
+
+    con = create_connection(name_BD, user, password, host, port)
+    sql = f'''SELECT dates_year_mon_day FROM {name_table} WHERE {col_name} LIKE '{value}%';''' # чем заполнять пустые значения?
+    rows = []
+    with closing(con) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(sql)
+            # фиксируем изменеия *ВАЖНО!
+            for row in cursor:
+                value = row[0]
+                rows.append(value)
+            return rows
+
+# 'abc' LIKE 'abc'    true
+# 'abc' LIKE 'a%'     true
+# 'abc' LIKE '_b_'    true
+# 'abc' LIKE 'c'      false
+

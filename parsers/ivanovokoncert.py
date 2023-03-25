@@ -1,4 +1,5 @@
 import time
+import logging
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -8,9 +9,16 @@ import pandas as pd
 from bs4 import BeautifulSoup
 from selenium.webdriver.common.action_chains import ActionChains
 
+# Параметры логирования
+logging.basicConfig(filename="py_log.log",
+                    filemode="w",
+                    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+                    level=logging.INFO)
 
 # Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
 def get_inf_all_events(website):
+
+    start_time = time.time()
 
     WEB_DRIVER_PATH = 'Drivers/chromedriver/chromedriver'  # Later in environment variable!
 
@@ -30,42 +38,38 @@ def get_inf_all_events(website):
     base_site_path = 'https://ivanovokoncert.ru'
 
     # Для ХРАНЕНИЯ данных
-    prod_payment_links = []
-    prod_imgs = []
-    prod_names = []
-    prod_places = []
-    url_addresses_events = []
-    prod_descriptions = []
-    prod_timedates = []
-    prod_date_years = []
-
+    urls_payments = []
+    urls_images = []
+    names = []
+    places = []
+    descriptions = []
+    dates_year_mon_day = []
+    dates_day_mon = []
+    times_events = []
 
     indexes_pages_except_not_inter = []
     indexes_pages_exception_click_inter = []
     indexes_pages_exception_no_elem = []
     indexes_good_pages = []
 
+    # Конфигурируем драйвер
     driver.get(website)
 
-    for count_events in range(1, 5):
-
+    for number_of_event in range(1, 10000):
         try:
-
             # Формируем путь к фрейму с данными
-            XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{count_events}] / div[1] / a'
+            XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / a'
 
             # Ищем элементы по заданному пути
             find_site = driver.find_element(By.XPATH, value=XPATH)
-
 
             try:
                 # Нажимаем на элемент
                 find_site.click()
             except:
-                XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{count_events}] / div[1] / div / a[1]'
+                XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / div / a[1]'
                 find_site = driver.find_element(By.XPATH, value=XPATH)
                 find_site.click()
-
 
             # Открываем URL
             driver_2.get(find_site.parent.current_url)
@@ -81,7 +85,6 @@ def get_inf_all_events(website):
             soup = BeautifulSoup(product_html, 'html.parser')
 
             # Ищем требуемые элементы на странице
-
             try:
                 prod_img = soup.find_all('img', class_='show-image')[0]['src']
                 prod_img = base_site_path + prod_img
@@ -97,8 +100,12 @@ def get_inf_all_events(website):
                 prod_place = 'None'
             try:
                 prod_timedate = soup.find_all('div', class_='date-entertem')[0].text
+                timedates_clean = [i for i in prod_timedate.split('\n') if i != '']
+                date_day_mon = timedates_clean[0]
+                time_event = timedates_clean[1]
             except:
-                prod_timedate = 'None'
+                date_day_mon = 'None'
+                time_event = 'None'
             try:
                 prod_date_year = soup.find_all('div', class_='date-entertem')[0]['content']
             except:
@@ -113,29 +120,35 @@ def get_inf_all_events(website):
             except:
                 prod_payment_link = 'None'
 
-
             # Аппендим данные
-            prod_imgs.append(prod_img)
-            prod_names.append(prod_name)
-            prod_places.append(prod_place)
-            prod_date_years.append(prod_date_year)
-            prod_timedates.append(prod_timedate)
-            prod_descriptions.append(prod_description)
-            indexes_good_pages.append(count_events)
-            prod_payment_links.append(prod_payment_link)
+            dates_year_mon_day.append(prod_date_year)
+            names.append(prod_name)
+            dates_day_mon.append(date_day_mon)
+            times_events.append(time_event)
+            
+            places.append(prod_place)
+            descriptions.append(prod_description)
+            
+            urls_images.append(prod_img)
+            urls_payments.append(prod_payment_link)
+            indexes_good_pages.append(number_of_event)
 
             time.sleep(1)
-            print(count_events)
+            print(number_of_event)
 
         except Exception as e:
             print(e)
             if 'element not interactable: element has zero size' in e.msg:
-                indexes_pages_except_not_inter.append([count_events])
+                indexes_pages_except_not_inter.append(number_of_event)
+                logging.warning(f"{indexes_pages_except_not_inter} : {e.msg}")
             elif 'element click intercepted' in e.msg:
-                indexes_pages_exception_click_inter.append([count_events])
+                indexes_pages_exception_click_inter.append(number_of_event)
+                logging.warning(f"{indexes_pages_exception_click_inter} : {e.msg}")
             elif 'no such elemen' in e.msg:
-                indexes_pages_exception_no_elem.append([count_events])
-
+                indexes_pages_exception_no_elem.append(number_of_event)
+                logging.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
+                if len(indexes_pages_exception_no_elem) > 3:
+                    break
 
 #    [[161], [164], [166]]
 
@@ -156,38 +169,24 @@ def get_inf_all_events(website):
 
 
     events_inf_table = pd.DataFrame(data={
-        'id' : indexes_good_pages,
-        'prod_imgs' : prod_imgs,
-        'prod_names': prod_names,
-        'prod_places': prod_places,
-        'prod_date_years': prod_date_years,
-        'prod_timedates': prod_timedates,
-        'prod_descriptions': prod_descriptions,
-        'indexes_good_pages': indexes_good_pages,
-        'prod_payment_links': prod_payment_links,
+        'dates_year_mon_day': dates_year_mon_day,
+        'names': names,
+        'dates_day_mon' : dates_day_mon,
+        'times_events' : times_events,
+        'places': places,
+        'descriptions': descriptions,
+        'urls_images' : urls_images,
+        'urls_payments': urls_payments,
+        'indexes_events_on_site': indexes_good_pages,
     })
 
-    writer = pd.ExcelWriter(r'events_inf_table.xlsx', engine='xlsxwriter', options={'strings_to_urls': False})
+    time_pars_end = time.time()
+    logging.info(f"Parsing time : {time_pars_end - start_time}")
+
+    writer = pd.ExcelWriter(r'events.xlsx', engine='xlsxwriter', engine_kwargs={'options':{'strings_to_urls': False}})
     events_inf_table.to_excel(writer, index=False)
     writer.close()
 
-    return prod_imgs
+    logging.info(f"Saving time : {time.time() - time_pars_end}")
 
 
-
-
-# Функция ПАРСИНГА АФИШИ мероприятий ИВАНОВО_КОНЦЕРТ
-# def get_poster_events(website):
-#
-#     WEB_DRIVER_PATH = 'Drivers/chromedriver/chromedriver'  # Later in environment variable!
-#
-#      # options
-#      options = webdriver.ChromeOptions()
-#      options.headless = True
-#
-#      # initialize Chrome WebDriver
-#      driver = webdriver.Chrome(executable_path=WEB_DRIVER_PATH,
-#                                options=options
-#                                )
-#     # Счетчкик
-#     count_events_poster = 0

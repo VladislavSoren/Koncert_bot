@@ -10,12 +10,21 @@ Base methods for calendar keyboard creation and processing.
 
 #from telegram import InlineKeyboardButton, InlineKeyboardMarkup,ReplyKeyboardRemove
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardRemove
+from dotenv import load_dotenv, find_dotenv
 import asyncio
-import datetime
+import os
 import calendar
 import messages
 import utils
+from DB_functions import *
+import datetime
 
+# Конфиденциальные данные
+load_dotenv(find_dotenv()) # погрузка .env
+USER = os.getenv('USER')
+PASSWORD = os.getenv('PASSWORD')
+HOST = os.getenv('HOST')
+PORT = os.getenv('PORT')
 
 def create_callback_data(action, year, month, day):
     """ Create the callback data associated to each button"""
@@ -32,12 +41,19 @@ async def create_calendar(year=None,month=None):
     now = datetime.datetime.now()
     if year == None: year = now.year
     if month == None: month = now.month
+    curr_year_month = str(datetime.datetime(int(year), int(month), 1))[:7]
     data_ignore = create_callback_data("IGNORE", year, month, 0)
 
     Markup = InlineKeyboardMarkup(row_width=7, )
 
     #First row - Month and Year
     Markup.row(InlineKeyboardButton(calendar.month_name[month]+" "+str(year),callback_data=data_ignore))
+
+    # Получаем дни с событиями в текущем месяце
+    dates_with_events = get_dates_with_events('koncert_bot', 'events', USER, PASSWORD, HOST, PORT, 'dates_year_mon_day',
+                                              curr_year_month)
+    dates_with_events = set(dates_with_events)
+    days_events = [int(day[-2:]) for day in dates_with_events]
 
     #Second row - Week Days
     row=[]
@@ -52,7 +68,7 @@ async def create_calendar(year=None,month=None):
             if(day==0):
                 row.append(InlineKeyboardButton(" ",callback_data=data_ignore))
             else:
-                if day in [9, 29]:
+                if day in days_events:
                     row.append(InlineKeyboardButton(f'{day}🎸', callback_data=create_callback_data("DAY",year,month,day)))
                 else:
                     row.append(InlineKeyboardButton(day, callback_data=create_callback_data("DAY",year,month,day)))
