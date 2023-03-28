@@ -88,13 +88,30 @@ def get_names_imgs_pays_lists(table_name):
 
 
 def get_user_inf(message):
-    user_id = message.from_user.id
-    first_name_id = message.from_user.first_name
-    username_id = message.from_user.username
-    chat_id = message.chat.id
-    reg_time = str(message.date)
 
-    return [user_id, first_name_id, username_id, chat_id, reg_time]
+    inf_list = [
+        message.from_user.id,
+        message.from_user.first_name,
+        message.from_user.username,
+        message.chat.id,
+        str(message.date),
+    ]
+
+    inf_list_without_None = []
+
+    for inf_obj in  inf_list:
+        if inf_obj != None:
+            inf_list_without_None.append(inf_obj)
+        else:
+            inf_list_without_None.append('None')
+
+    # user_id = message.from_user.id
+    # first_name_id = message.from_user.first_name
+    # username_id = message.from_user.username
+    # chat_id = message.chat.id
+    # reg_time = str(message.date)
+
+    return inf_list_without_None
 
 
 # Инициализация пользователя ИЛИ отправка ссылки на выбранный концерт
