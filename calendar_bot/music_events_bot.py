@@ -86,6 +86,7 @@ def get_names_imgs_pays_lists(table_name):
 
     return names_events, urls_images_events, urls_payments_events
 
+
 def get_user_inf(message):
     user_id = message.from_user.id
     first_name_id = message.from_user.first_name
@@ -94,6 +95,7 @@ def get_user_inf(message):
     reg_time = str(message.date)
 
     return [user_id, first_name_id, username_id, chat_id, reg_time]
+
 
 # Инициализация пользователя ИЛИ отправка ссылки на выбранный концерт
 @dp.message_handler(commands=["start"], state='*')
@@ -141,6 +143,7 @@ async def handler_start(message: types.Message, state: FSMContext):
         # Збрасывает все состояния
         await state.reset_state()
         await state.finish()
+
 
 # Функция фиксации города юзера
 @dp.message_handler(lambda message: (message.text == "Иваново") or
@@ -194,7 +197,6 @@ async def get_afish_events(message, state: FSMContext):
 
     async with state.proxy() as user_request_inf:
         user_request_inf['urls_payments_events'] = urls_payments_events
-
 
 
 # Функция получения календаря
@@ -290,8 +292,7 @@ async def inline_calendar_handler(callback):
     # Если дата выбрана, то возвращаем коллаж событий
     if selected:
         await bot.send_message(chat_id=callback.from_user.id,
-                        text=messages.calendar_response_message % (date.strftime("%d/%m/%Y")),
-                        reply_markup=ReplyKeyboardRemove())
+                        text=messages.calendar_response_message % (date.strftime("%d/%m/%Y")))
         date = str(date)[:10]
         try:
             cols = 'names, urls_images, urls_payments'
@@ -313,8 +314,8 @@ async def inline_calendar_handler(callback):
         except Exception as e:
             logging.warning(e)
         finally:
-
             pass
+
     return urls_payments_events
 
 
