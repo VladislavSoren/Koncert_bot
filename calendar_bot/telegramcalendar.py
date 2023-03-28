@@ -31,6 +31,12 @@ def create_callback_data(action, year, month, day):
     return messages.CALENDAR_CALLBACK + ";" + ";".join([action, str(year), str(month), str(day)])
 
 
+def get_date_without_time(now_date_y_m_d):
+    now_date_y_m_d = str(now_date_y_m_d)[:10]
+    now_date_y_m_d = datetime.datetime.strptime(now_date_y_m_d, '%Y-%m-%d')
+    return now_date_y_m_d
+
+
 async def create_calendar(year=None,month=None):
     """
     Create an inline keyboard with the provided year and month
@@ -41,6 +47,8 @@ async def create_calendar(year=None,month=None):
     now = datetime.datetime.now()
     if year == None: year = now.year
     if month == None: month = now.month
+    now_date_y_m_d = datetime.datetime.now()
+    now_date_y_m_d = get_date_without_time(now_date_y_m_d)
     curr_year_month = str(datetime.datetime(int(year), int(month), 1))[:7]
     data_ignore = create_callback_data("IGNORE", year, month, 0)
 
@@ -53,12 +61,18 @@ async def create_calendar(year=None,month=None):
     dates_with_events = get_dates_with_events('koncert_bot', 'events', USER, PASSWORD, HOST, PORT, 'dates_year_mon_day',
                                               curr_year_month)
     dates_with_events = set(dates_with_events)
-    days_events = [int(day[-2:]) for day in dates_with_events]
+
+    # Формируем список дней с учётом того, что НЕ актуальные НЕ берём
+    days_events = []
+    for date_event in dates_with_events:
+        date_event = get_date_without_time(date_event)
+        if date_event >= now_date_y_m_d:
+            days_events.append(date_event.day)
 
     #Second row - Week Days
     row=[]
     for day in ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"]:
-        row.append(InlineKeyboardButton(day,callback_data=data_ignore))
+        row.append(InlineKeyboardButton(day, callback_data=data_ignore))
     Markup.add(*row)
 
     my_calendar = calendar.monthcalendar(year, month)
@@ -66,7 +80,7 @@ async def create_calendar(year=None,month=None):
         row=[]
         for day in week:
             if(day==0):
-                row.append(InlineKeyboardButton(" ",callback_data=data_ignore))
+                row.append(InlineKeyboardButton(" ", callback_data=data_ignore))
             else:
                 if day in days_events:
                     row.append(InlineKeyboardButton(f'{day}🎸', callback_data=create_callback_data("DAY",year,month,day)))
@@ -76,9 +90,9 @@ async def create_calendar(year=None,month=None):
 
     #Last row - Buttons
     row=[]
-    row.append(InlineKeyboardButton("<",callback_data=create_callback_data("PREV-MONTH",year,month,day)))
-    row.append(InlineKeyboardButton(" ",callback_data=data_ignore))
-    row.append(InlineKeyboardButton(">",callback_data=create_callback_data("NEXT-MONTH",year,month,day)))
+    row.append(InlineKeyboardButton("<", callback_data=create_callback_data("PREV-MONTH",year,month,day)))
+    row.append(InlineKeyboardButton(" ", callback_data=data_ignore))
+    row.append(InlineKeyboardButton(">", callback_data=create_callback_data("NEXT-MONTH",year,month,day)))
     Markup.add(*row)
 
     return Markup

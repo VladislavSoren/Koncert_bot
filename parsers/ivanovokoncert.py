@@ -1,3 +1,5 @@
+from dotenv import load_dotenv, find_dotenv
+import os
 import time
 import logging
 
@@ -9,11 +11,42 @@ import pandas as pd
 from bs4 import BeautifulSoup
 from selenium.webdriver.common.action_chains import ActionChains
 
+from calendar_bot.DB_functions import *
+
+# Конфиденциальные данные
+load_dotenv(find_dotenv()) # погрузка .env
+USER = os.getenv('USER')
+PASSWORD = os.getenv('PASSWORD')
+HOST = os.getenv('HOST')
+PORT = os.getenv('PORT')
+
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",
                     filemode="w",
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
+
+
+# Функция получения имён и дат с главной афиши по fullXpath блока
+def get_names_dates_main_page(driver, fullXpath):
+    names_events = []
+    dates_events = []
+
+    product_html = driver.find_elements(By.XPATH, value=fullXpath)[0]
+    product_html = product_html.get_attribute("innerHTML")
+    soup_events = BeautifulSoup(product_html, 'html.parser')
+    obj_names_events = soup_events.find_all('div', class_='title-text7')
+    obj_dates_events = soup_events.find_all('h5', class_='date-index-shows')
+    for obj_name_event, obj_date_events in zip(obj_names_events, obj_dates_events):
+        names_events.append(obj_name_event.text)
+
+        # Если дата начмнается с 0, то убираем его
+        date_str = obj_date_events.text
+        if date_str[0] == '0':
+            date_str = date_str[1:]
+        dates_events.append(date_str)
+    return names_events, dates_events
+
 
 # Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
 def get_inf_all_events(website):
@@ -92,6 +125,7 @@ def get_inf_all_events(website):
                 prod_img = 'None'
             try:
                 prod_name = soup.find_all('div', class_='header-cart')[0].text
+                prod_name = prod_name.replace("\n", "")
             except:
                 prod_name = 'None'
             try:
@@ -188,5 +222,73 @@ def get_inf_all_events(website):
     writer.close()
 
     logging.info(f"Saving time : {time.time() - time_pars_end}")
+
+
+def get_inf_expected_and_afish(website):
+
+    WEB_DRIVER_PATH = 'Drivers/chromedriver/chromedriver'  # Later in environment variable!
+
+    # options
+    options = webdriver.ChromeOptions()
+    options.headless = True
+
+    # initialize Chrome WebDriver
+    driver = webdriver.Chrome(executable_path=WEB_DRIVER_PATH,
+                              options=options
+                              )
+
+    # Конфигурируем драйвер
+    driver.get(website)
+
+    # Формируем таблицы с информацией об ожидаемых и афишных событиях
+    fullXpath_expected_events = "/html/body/div[4]/div[1]/div/div[3]/div[3]"
+    names_expected_events, dates_expected_events = get_names_dates_main_page(driver,
+                                                                             fullXpath_expected_events,)
+    df_expected_events = pd.DataFrame(data={'names' : names_expected_events, 'dates_day_mon' : dates_expected_events})
+
+    fullXpath_afish_events = "/html/body/div[4]/div[1]/div/div[3]/div[4]"
+    names_afish_events, dates_afish_events = get_names_dates_main_page(driver,
+                                                                       fullXpath_afish_events,)
+    df_afish_events = pd.DataFrame(data={'names' : names_afish_events, 'dates_day_mon' : dates_afish_events})
+
+    # Заносим информацию по всем блокам в БД
+    try:
+        drop_table('koncert_bot', 'expected_events', USER, PASSWORD, HOST, PORT)
+        drop_table('koncert_bot', 'afish_events', USER, PASSWORD, HOST, PORT)
+    except:
+        pass
+    finally:
+        create_table('koncert_bot', 'expected_events', df_expected_events, USER, PASSWORD, HOST, PORT)
+        create_table('koncert_bot', 'afish_events', df_afish_events, USER, PASSWORD, HOST, PORT)
+
+    # t1 = get_table('koncert_bot', 'expected_events', USER, PASSWORD, HOST, PORT)
+    # t2 = get_table('koncert_bot', 'afish_events', USER, PASSWORD, HOST, PORT)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
