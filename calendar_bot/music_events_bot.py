@@ -105,13 +105,22 @@ def get_user_inf(message):
         else:
             inf_list_without_None.append('None')
 
-    # user_id = message.from_user.id
-    # first_name_id = message.from_user.first_name
-    # username_id = message.from_user.username
-    # chat_id = message.chat.id
-    # reg_time = str(message.date)
-
     return inf_list_without_None
+
+
+async def stop_states_and_set(state: FSMContext, name_state_to_set='No'):
+    # Збрасывает все состояния
+    await state.reset_state()
+    await state.finish()
+
+    if name_state_to_set == 'expected_mode':
+        await Program_State.expected_mode.set()
+    if name_state_to_set == 'afish_mode':
+        await Program_State.afish_mode.set()
+    if name_state_to_set == 'calendar_mode':
+        await Program_State.calendar_mode.set()
+
+    return 'Ready'
 
 
 # Инициализация пользователя ИЛИ отправка ссылки на выбранный концерт
@@ -141,13 +150,19 @@ async def handler_start(message: types.Message, state: FSMContext):
         # Получаем значение стартовой реферальной ссылки на диалог юзера с ботом
         args = message.get_args()
 
-        # Если значение - пустая строка, то отправляем обычное приветствие с календарём
+        # Если значение - пустая строка, то отправляем обычное приветствие с календарём (обычное нажатие START)
         if args == '':
             await bot.send_message(
                 chat_id=message.chat.id,
                 text=messages.start_message.format(message.from_user.first_name),
                 parse_mode=ParseMode.HTML)
+
+            # Сбрасываем все состояния
+            task = asyncio.create_task(stop_states_and_set(state))
+            status = await task
+
         # Если строка НЕ пустая, то отправляем пользователю ссылку на концерт и регистрируем событие в БД
+        # START нажат в контексте покупки
         else:
             # Декодируем часть ссылки на концерт и ищем соответствие в базе
             reference = decode_payload(args)
@@ -157,10 +172,6 @@ async def handler_start(message: types.Message, state: FSMContext):
                     await message.answer(f"Приобретите билет по ссылке {url_event}") #здесь в  reference должен быть юзернейм, того кто создал ссылку
                     break
 
-        # Збрасывает все состояния
-        await state.reset_state()
-        await state.finish()
-
 
 # Функция фиксации города юзера
 @dp.message_handler(lambda message: (message.text == "Иваново") or
@@ -169,6 +180,10 @@ async def handler_start(message: types.Message, state: FSMContext):
                                     (message.text == "Ярославль"),
                     state='*')
 async def update_user_town(message, state: FSMContext):
+
+    # Сбрасываем все состояния
+    task = asyncio.create_task(stop_states_and_set(state))
+    status = await task
 
     await bot.send_message(chat_id=message.chat.id,
                            text=f'''Выбранный вами город "{message.text}"''')
@@ -180,14 +195,14 @@ async def update_user_town(message, state: FSMContext):
         user_request_inf['town'] = message.text
 
 
-
-
 # Функция получения самых ожидаемых событий
 @dp.message_handler(lambda message: (message.text == "Самые ожидаемые концерты"),
                     state='*')
 async def get_expected_events(message, state: FSMContext):
 
-    await Program_State.expected_mode.set()
+    # Сбрасываем предыдущее состояние и устанавливаем expected_mode
+    task = asyncio.create_task(stop_states_and_set(state, 'expected_mode'))
+    status = await task
 
     names_events, urls_images_events, urls_payments_events = get_names_imgs_pays_lists('expected_events')
 
@@ -204,7 +219,9 @@ async def get_expected_events(message, state: FSMContext):
                     state='*')
 async def get_afish_events(message, state: FSMContext):
 
-    await Program_State.afish_mode.set()
+    # Сбрасываем предыдущее состояние и устанавливаем expected_mode
+    task = asyncio.create_task(stop_states_and_set(state, 'afish_mode'))
+    status = await task
 
     names_events, urls_images_events, urls_payments_events = get_names_imgs_pays_lists('afish_events')
 
@@ -250,7 +267,9 @@ async def others(message, state: FSMContext):
 @dp.callback_query_handler(state='*')
 async def event_callback(callback: types.CallbackQuery, state: FSMContext):
 
-    await Program_State.calendar_mode.set()
+    # Сбрасываем предыдущее состояние и устанавливаем expected_mode
+    task = asyncio.create_task(stop_states_and_set(state, 'calendar_mode'))
+    status = await task
 
     # Получаем кортэж с информацией выбранной даты вида ['CALENDAR', 'DAY', '2023', '3', '29']
     callback_data_tuple = utils.separate_callback_data(callback.data)
