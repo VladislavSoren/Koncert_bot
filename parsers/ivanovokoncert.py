@@ -1,8 +1,13 @@
 import asyncio
 
+# Подключаем потоки
+from threading import Thread
+import math
+
 from dotenv import load_dotenv, find_dotenv
 import os
 import time
+import re
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -14,6 +19,7 @@ from selenium.webdriver.common.action_chains import ActionChains
 
 from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB
 import logging
+import copy
 
 # Конфиденциальные данные
 load_dotenv(find_dotenv()) # погрузка .env
@@ -94,58 +100,35 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
     return inf_dict
 
 
-async def get_inf_dict_event_from_page(driver, driver_2, base_site_path, number_of_event):
+def get_parsing_indexes(start_ind, end_ind, count_bot):
 
-    # Формируем путь к фрейму с данными
-    XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / a'
+    count_record = (end_ind - start_ind) + 1
+    print(count_record)
 
-    # Ищем элементы по заданному пути
-    find_site = driver.find_element(By.XPATH, value=XPATH)
+    part = count_record / count_bot
+    part = math.ceil(part)
 
-    try:
-        # Нажимаем на элемент
-        find_site.click()
-    except:
-        XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / div / a[1]'
-        find_site = driver.find_element(By.XPATH, value=XPATH)
-        find_site.click()
-
-    # Открываем URL
-    driver_2.get(find_site.parent.current_url)
-    driver.execute_script("window.history.go(-1)")
-
-    # Ищем элементы по заданному пути
-    product_html = driver_2.find_elements(By.XPATH, value="/html/body/div[3]/div/div/div/div[3]")[0]
-    # Получаем источник содержимого элемента (innerHTML - атрибут)
-    product_html = product_html.get_attribute("innerHTML")
-    # Получаем объект, представляющий собой вложенную структуру данных html
-    soup = BeautifulSoup(product_html, 'html.parser')
-    # Получаем словарь информации о конкретном событии
-    inf_dict = get_inf_one_event_dict(soup, base_site_path)
-
-    return inf_dict
+    return range(start_ind, start_ind + part * (count_bot + 1), part)
 
 
-# Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
-async def get_inf_all_events(website, base_site_path, target_table_in_DB):
-
-    start_time = time.time()
-
+# Функция получения драйвера по url страницы
+def get_driver_by_url(url_page):
     WEB_DRIVER_PATH = 'Drivers/chromedriver/chromedriver'  # Later in environment variable!
 
     # options
     options = webdriver.ChromeOptions()
     options.headless = True
 
-    # initialize Chrome WebDriver
     driver = webdriver.Chrome(executable_path=WEB_DRIVER_PATH,
-                              options=options
-                              )
+                                options=options
+                                )
+    driver.get(url_page)
 
-    driver_2 = webdriver.Chrome(executable_path=WEB_DRIVER_PATH,
-                              options=options
-                              )
+    return driver
 
+
+def get_inf_dict_event_from_page(driver, base_site_path, bot_i, start_i, end_i, target_table_in_DB,
+                                 stop_process = None):
 
     # Для ХРАНЕНИЯ данных
     urls_payments = []
@@ -162,34 +145,58 @@ async def get_inf_all_events(website, base_site_path, target_table_in_DB):
     indexes_pages_exception_no_elem = []
     indexes_good_pages = []
 
-    # Конфигурируем драйвер
-    driver.get(website)
+    time_pars_end = time.time()
 
-    for number_of_event in range(150, 165):
+    driver_main_copy = copy.copy(driver)
+
+
+
+    logging.info(f"Creation driver2 time : {time.time() - time_pars_end}")
+
+
+    for number_of_event in range(start_i, end_i):
+
+        if (stop_process == bot_i) or (stop_process == 'stop_all'):
+            print(f'b_{bot_i} ОСТАНОВЛЕН!!!')
+            break
+
+        # Формируем путь к фрейму с данными
+        XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / a'
+
+        # Ищем элементы по заданному пути
+        find_site = driver_main_copy.find_element(By.XPATH, value=XPATH)
+
         try:
+            # Нажимаем на элемент
+            find_site.click()
+        except:
+            try:
+                XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / div / a[1]'
+                find_site = driver_main_copy.find_element(By.XPATH, value=XPATH)
+                find_site.click()
+            except:
+                logging.info(f'ПИЗДОС СО ССЫЛКОЙ {number_of_event}')
 
-            print(f'___{number_of_event}___')
+        # Открываем URL
+        time_pars_end = time.time()
+        driver_2 = get_driver_by_url(find_site.parent.current_url)
+        driver_main_copy.execute_script("window.history.go(-1)")
+        logging.info(f"Conf driver2 time : {time.time() - time_pars_end}")
 
-            # Сбрасываем все состояния
-            task = asyncio.create_task(get_inf_dict_event_from_page(driver, driver_2, base_site_path, number_of_event))
-            inf_dict = await task
 
-            # Аппендим данные
-            dates_year_mon_day.append(inf_dict['full_date'])
-            names.append(inf_dict['name'])
-            dates_day_mon.append(inf_dict['date_day_mon'])
-            times_events.append(inf_dict['time_event'])
+        try:
+            # Ищем элементы по заданному пути
+            product_html = driver_2.find_elements(By.XPATH, value="/html/body/div[3]/div/div/div/div[3]")[0]
+            # Получаем источник содержимого элемента (innerHTML - атрибут)
+            product_html = product_html.get_attribute("innerHTML")
+            # Получаем объект, представляющий собой вложенную структуру данных html
+            soup = BeautifulSoup(product_html, 'html.parser')
+            # Получаем словарь информации о конкретном событии
+            inf_dict = get_inf_one_event_dict(soup, base_site_path)
 
-            places.append(inf_dict['place'])
-            descriptions.append(inf_dict['description'])
 
-            urls_images.append(inf_dict['img'])
-            urls_payments.append(inf_dict['payment_link'])
-            indexes_good_pages.append(number_of_event)
 
-            # Возможно нахер будет не нужен так как драйвер пересоздаётся, а на это затрачивается время
             time.sleep(1)
-
         except Exception as e:
             print(e)
             if 'element not interactable: element has zero size' in e.msg:
@@ -204,29 +211,107 @@ async def get_inf_all_events(website, base_site_path, target_table_in_DB):
                 if len(indexes_pages_exception_no_elem) > 5:
                     break
 
-    # Закрываем драйвера
-    driver.close()
-    driver.quit()
+        # Аппендим данные
+        dates_year_mon_day.append(inf_dict['full_date'])
+        names.append(inf_dict['name'])
+        dates_day_mon.append(inf_dict['date_day_mon'])
+        times_events.append(inf_dict['time_event'])
+        places.append(inf_dict['place'])
+        descriptions.append(inf_dict['description'])
+        urls_images.append(inf_dict['img'])
+        urls_payments.append(inf_dict['payment_link'])
+        indexes_good_pages.append(number_of_event)
+
+    logging.info(f"One poster parsing time time : {time.time() - time_pars_end}")
+
+    time_pars_end = time.time()
     driver_2.close()
     driver_2.quit()
+    driver_main_copy.close()
+    driver_main_copy.quit()
+    logging.info(f"Closing driver2 time : {time.time() - time_pars_end}")
 
     events_inf_table = pd.DataFrame(data={
         'dates_year_mon_day': dates_year_mon_day,
         'names': names,
-        'dates_day_mon' : dates_day_mon,
-        'times_events' : times_events,
+        'dates_day_mon': dates_day_mon,
+        'times_events': times_events,
         'places': places,
         'descriptions': descriptions,
-        'urls_images' : urls_images,
+        'urls_images': urls_images,
         'urls_payments': urls_payments,
         'indexes_events_on_site': indexes_good_pages,
     })
 
+    insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
+
+
+
+    return inf_dict
+
+
+# Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
+def get_inf_all_events(website, base_site_path, target_table_in_DB):
+
+    # Global time
+    start_time = time.time()
+
+    time_pars_end = time.time()
+    # Конфигурируем драйвер
+    driver = get_driver_by_url(website)
+    logging.info(f"Conf driver1 time : {time.time() - time_pars_end}")
+
+    # Находим общее кол-во постеров на странице
+    all_posters = driver.find_elements(By.XPATH, "/html/body/div[4]/div/div/div/div[3]/div")[0]
+    all_posters_html = all_posters.get_attribute("innerHTML")
+    all_posters_soup = BeautifulSoup(all_posters_html, 'html.parser')
+    str_content = str(all_posters_soup)
+    number_of_posters = len(re.findall(r'box one-fours', str_content))
+
+    # Гиперпараметры для многопоточного парсинга
+    count_of_bots = 2
+    parsing_indexes = get_parsing_indexes(1, 10, count_of_bots)
+
+    # Формирование группы потоков
+    Threads_VK = [Thread(target=get_inf_dict_event_from_page, args=(driver, base_site_path,
+                                                        bot_i,
+                                                        parsing_indexes[bot_i],
+                                                        parsing_indexes[bot_i + 1],
+                                                        target_table_in_DB))
+                  for bot_i in range(count_of_bots)
+                  ]
+
+    # .........Запускаем потоки (начинаем нормализацию).........
+    for t in Threads_VK:
+        t.start()
+
+    # Проверяем живы ли потоки
+    for t in Threads_VK:
+        if t.is_alive():
+            logging.info(f'Поток №{t} ALIVE')
+        else:
+            logging.info(f'Поток №{t} DEAD')
+
+    # .................Ждём завершения всех потоков
+    for t in Threads_VK:
+        t.join()
+
+    # .................Проверяем завершение всех потоков
+    for t in Threads_VK:
+        if t.is_alive():
+            logging.info(f'Поток №{t} ALIVE')
+        else:
+            logging.info(f'Поток №{t} DEAD')
+
+
+    # Закрываем драйвера
+    time_pars_end = time.time()
+    driver.close()
+    driver.quit()
+    logging.info(f"Closing driver1 time : {time.time() - time_pars_end}")
+
     time_pars_end = time.time()
     logging.info(f"Parsing time : {time_pars_end - start_time}")
-
-    insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
-    logging.info(f"Saving time : {time.time() - time_pars_end}")
 
     return 'Ready'
 
