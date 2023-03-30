@@ -357,3 +357,4 @@ async def inline_calendar_handler(callback):
 
 if __name__ == '__main__':
     executor.start_polling(dp, skip_updates=True)
+

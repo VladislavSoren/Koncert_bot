@@ -1,7 +1,8 @@
+import asyncio
+
 from dotenv import load_dotenv, find_dotenv
 import os
 import time
-import logging
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -11,7 +12,8 @@ import pandas as pd
 from bs4 import BeautifulSoup
 from selenium.webdriver.common.action_chains import ActionChains
 
-from calendar_bot.DB_functions import *
+from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB
+import logging
 
 # Конфиденциальные данные
 load_dotenv(find_dotenv()) # погрузка .env
@@ -21,11 +23,11 @@ HOST = os.getenv('HOST')
 PORT = os.getenv('PORT')
 
 # Параметры логирования
+
 logging.basicConfig(filename="py_log.log",
                     filemode="w",
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
-
 
 # Функция получения имён и дат с главной афиши по fullXpath блока
 def get_names_dates_main_page(driver, fullXpath):
@@ -48,8 +50,84 @@ def get_names_dates_main_page(driver, fullXpath):
     return names_events, dates_events
 
 
+# Функция получения словаря информации о конкретном событии
+def get_inf_one_event_dict(soup_obj, base_site_path):
+    inf_dict = {}
+
+    # Ищем требуемые элементы на странице
+    try:
+        prod_img = soup_obj.find_all('img', class_='show-image')[0]['src']
+        inf_dict['img'] = base_site_path + prod_img
+    except:
+        inf_dict['img'] = 'None'
+    try:
+        prod_name = soup_obj.find_all('div', class_='header-cart')[0].text
+        inf_dict['name'] = prod_name.replace("\n", "")
+    except:
+        inf_dict['name'] = 'None'
+    try:
+        inf_dict['place'] = soup_obj.find_all('div', class_='place-cart')[0].text
+    except:
+        inf_dict['place'] = 'None'
+    try:
+        prod_timedate = soup_obj.find_all('div', class_='date-entertem')[0].text
+        timedates_clean = [i for i in prod_timedate.split('\n') if i != '']
+        inf_dict['date_day_mon'] = timedates_clean[0]
+        inf_dict['time_event'] = timedates_clean[1]
+    except:
+        inf_dict['date_day_mon'] = 'None'
+        inf_dict['time_event'] = 'None'
+    try:
+        inf_dict['full_date'] = soup_obj.find_all('div', class_='date-entertem')[0]['content']
+    except:
+        inf_dict['full_date'] = 'None'
+    try:
+        inf_dict['description'] = soup_obj.find_all('div', class_='decription-cart')[0].text
+    except:
+        inf_dict['description'] = 'None'
+    try:
+        prod_payment_link = soup_obj.find_all('a', class_='btn-zakaz')[0]['href']
+        inf_dict['payment_link'] = base_site_path + prod_payment_link
+    except:
+        inf_dict['payment_link'] = 'None'
+
+    return inf_dict
+
+
+async def get_inf_dict_event_from_page(driver, driver_2, base_site_path, number_of_event):
+
+    # Формируем путь к фрейму с данными
+    XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / a'
+
+    # Ищем элементы по заданному пути
+    find_site = driver.find_element(By.XPATH, value=XPATH)
+
+    try:
+        # Нажимаем на элемент
+        find_site.click()
+    except:
+        XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / div / a[1]'
+        find_site = driver.find_element(By.XPATH, value=XPATH)
+        find_site.click()
+
+    # Открываем URL
+    driver_2.get(find_site.parent.current_url)
+    driver.execute_script("window.history.go(-1)")
+
+    # Ищем элементы по заданному пути
+    product_html = driver_2.find_elements(By.XPATH, value="/html/body/div[3]/div/div/div/div[3]")[0]
+    # Получаем источник содержимого элемента (innerHTML - атрибут)
+    product_html = product_html.get_attribute("innerHTML")
+    # Получаем объект, представляющий собой вложенную структуру данных html
+    soup = BeautifulSoup(product_html, 'html.parser')
+    # Получаем словарь информации о конкретном событии
+    inf_dict = get_inf_one_event_dict(soup, base_site_path)
+
+    return inf_dict
+
+
 # Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
-def get_inf_all_events(website):
+async def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
     start_time = time.time()
 
@@ -68,7 +146,6 @@ def get_inf_all_events(website):
                               options=options
                               )
 
-    base_site_path = 'https://ivanovokoncert.ru'
 
     # Для ХРАНЕНИЯ данных
     urls_payments = []
@@ -88,87 +165,30 @@ def get_inf_all_events(website):
     # Конфигурируем драйвер
     driver.get(website)
 
-    for number_of_event in range(1, 10000):
+    for number_of_event in range(150, 165):
         try:
-            # Формируем путь к фрейму с данными
-            XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / a'
 
-            # Ищем элементы по заданному пути
-            find_site = driver.find_element(By.XPATH, value=XPATH)
+            print(f'___{number_of_event}___')
 
-            try:
-                # Нажимаем на элемент
-                find_site.click()
-            except:
-                XPATH = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / div / a[1]'
-                find_site = driver.find_element(By.XPATH, value=XPATH)
-                find_site.click()
-
-            # Открываем URL
-            driver_2.get(find_site.parent.current_url)
-            driver.execute_script("window.history.go(-1)")
-
-            # Ищем элементы по заданному пути
-            product_html = driver_2.find_elements(By.XPATH, value="/html/body/div[3]/div/div/div/div[3]")[0]
-
-            # Получаем источник содержимого элемента (innerHTML - атрибут)
-            product_html = product_html.get_attribute("innerHTML")
-
-            # Получаем объект, представляющий собой вложенную структуру данных html
-            soup = BeautifulSoup(product_html, 'html.parser')
-
-            # Ищем требуемые элементы на странице
-            try:
-                prod_img = soup.find_all('img', class_='show-image')[0]['src']
-                prod_img = base_site_path + prod_img
-            except:
-                prod_img = 'None'
-            try:
-                prod_name = soup.find_all('div', class_='header-cart')[0].text
-                prod_name = prod_name.replace("\n", "")
-            except:
-                prod_name = 'None'
-            try:
-                prod_place = soup.find_all('div', class_='place-cart')[0].text
-            except:
-                prod_place = 'None'
-            try:
-                prod_timedate = soup.find_all('div', class_='date-entertem')[0].text
-                timedates_clean = [i for i in prod_timedate.split('\n') if i != '']
-                date_day_mon = timedates_clean[0]
-                time_event = timedates_clean[1]
-            except:
-                date_day_mon = 'None'
-                time_event = 'None'
-            try:
-                prod_date_year = soup.find_all('div', class_='date-entertem')[0]['content']
-            except:
-                prod_date_year = 'None'
-            try:
-                prod_description = soup.find_all('div', class_='decription-cart')[0].text
-            except:
-                prod_description = 'None'
-            try:
-                prod_payment_link = soup.find_all('a', class_='btn-zakaz')[0]['href']
-                prod_payment_link = base_site_path + prod_payment_link
-            except:
-                prod_payment_link = 'None'
+            # Сбрасываем все состояния
+            task = asyncio.create_task(get_inf_dict_event_from_page(driver, driver_2, base_site_path, number_of_event))
+            inf_dict = await task
 
             # Аппендим данные
-            dates_year_mon_day.append(prod_date_year)
-            names.append(prod_name)
-            dates_day_mon.append(date_day_mon)
-            times_events.append(time_event)
-            
-            places.append(prod_place)
-            descriptions.append(prod_description)
-            
-            urls_images.append(prod_img)
-            urls_payments.append(prod_payment_link)
+            dates_year_mon_day.append(inf_dict['full_date'])
+            names.append(inf_dict['name'])
+            dates_day_mon.append(inf_dict['date_day_mon'])
+            times_events.append(inf_dict['time_event'])
+
+            places.append(inf_dict['place'])
+            descriptions.append(inf_dict['description'])
+
+            urls_images.append(inf_dict['img'])
+            urls_payments.append(inf_dict['payment_link'])
             indexes_good_pages.append(number_of_event)
 
+            # Возможно нахер будет не нужен так как драйвер пересоздаётся, а на это затрачивается время
             time.sleep(1)
-            print(number_of_event)
 
         except Exception as e:
             print(e)
@@ -181,26 +201,14 @@ def get_inf_all_events(website):
             elif 'no such elemen' in e.msg:
                 indexes_pages_exception_no_elem.append(number_of_event)
                 logging.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
-                if len(indexes_pages_exception_no_elem) > 3:
+                if len(indexes_pages_exception_no_elem) > 5:
                     break
 
-#    [[161], [164], [166]]
-
-# ЭКСКУРСИИ С ПРИВЛЕЧЕНИЕМ РЕДКИХ И ЦЕННЫХ ИЗДАНИЙ «ТАЙНЫ СТАРЫХ ФОЛИАНТОВ» : 160
-# ИНТЕРАКТИВНОЕ ПРИКЛЮЧЕНИЕ КНИГОЛЮБОВ «ЛИТЕРАТУРНОЕ ДЖУМАНДЖИ» : 163
-# ПОЗНАВАТЕЛЬНАЯ ИГРА «ЗНАТЬ, ЧТОБЫ ПОМНИТЬ» : 162
-# ЭКСКУРСИЯ ПО УСАДЬБЕ С.Н. ПОЛУШИНА : 161
-# ЦИКЛ ДИСКУССИОННЫХ ЗАНЯТИЙ «СОВЕТСКАЯ КУЛЬТУРА» : 164
-# ИГРОВОЙ КВЕСТ «СВОИ ЛЮДИ» ОСТРОВСКОГО» : 166
-# ЦИКЛ ЗАНЯТИЙ «СОВЕТСКАЯ КУЛЬТУРА» (Ч. 2 – «СОВЕТСКИЙ КИНЕМАТОГРАФ») : 165
-
-
-
+    # Закрываем драйвера
     driver.close()
     driver.quit()
     driver_2.close()
     driver_2.quit()
-
 
     events_inf_table = pd.DataFrame(data={
         'dates_year_mon_day': dates_year_mon_day,
@@ -217,11 +225,10 @@ def get_inf_all_events(website):
     time_pars_end = time.time()
     logging.info(f"Parsing time : {time_pars_end - start_time}")
 
-    writer = pd.ExcelWriter(r'events.xlsx', engine='xlsxwriter', engine_kwargs={'options':{'strings_to_urls': False}})
-    events_inf_table.to_excel(writer, index=False)
-    writer.close()
-
+    insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
     logging.info(f"Saving time : {time.time() - time_pars_end}")
+
+    return 'Ready'
 
 
 def get_inf_expected_and_afish(website):

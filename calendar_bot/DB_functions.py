@@ -17,9 +17,9 @@ warnings.filterwarnings('ignore')
 
 import logging
 
-logging.basicConfig(level=logging.INFO, filename="py_log.log", filemode="w",
-                    format="%(asctime)s %(levelname)s %(message)s")
-
+def config_log():
+    logging.basicConfig(level=logging.INFO, filename="calendar_bot/py_log.log", filemode="w",
+                        format="%(asctime)s %(levelname)s %(message)s")
 
 # Класс пользовательских исключений
 class AuthError(Exception): pass
@@ -332,6 +332,45 @@ def insert_row(name_BD, name_table, user, password, host, port, new_row):
             # фиксируем изменеия *ВАЖНО!
             con.commit()
 
+
+def insert_table_to_DB(name_BD, name_table, user, password, host, port, df_DB):
+    df_DB = df_DB.copy()
+
+    # assert df_DB.isna().sum().sum() == 0, 'Загружаемая в базу таблица содержит NaN!'
+    if df_DB.isna().sum().sum() != 0:
+        logging.exception('Загружаемая в базу таблица содержит NaN!')
+        raise AuthError('Загружаемая в базу таблица содержит NaN!')
+
+    # подключемся к БД
+    con = create_connection(name_BD, user, password, host, port)
+
+    # создаём курсор для взамодействия с базой
+    with closing(con) as conn:
+        with conn.cursor() as cursor:
+
+            # получаем массив индексов для верного заполнения столбца INDEX
+            l1 = get_table_size(name_BD, name_table, user, password, host, port)[0]
+            indexes = np.arange(l1, l1 + len(df_DB), 1)
+
+            success_rec_count = 0
+            # проходимся по всем строкам новой таблицы (которую надо загрузить в БД)
+            for i, row in enumerate(df_DB.values):  #
+                row = tuple(row)
+                row = (indexes[i],) + row
+                sql = f'INSERT INTO {name_table} VALUES {row};'
+                try:
+                    cursor.execute(sql)
+                    success_rec_count += 1
+                except Exception as e:
+                    con.commit()
+                    logging.exception(f'Исключение: {e}, индекс тсроки: {i},  {row}')
+                    logging.info(f'Значения в строке: {row}')
+            logging.info(f'Всего успешно записано: {success_rec_count}')
+            con.commit()  # !!!
+
+
+if __name__ == '__main__':
+    config_log()
 
 # 'abc' LIKE 'abc'    true
 # 'abc' LIKE 'a%'     true
