@@ -348,19 +348,15 @@ def insert_table_to_DB(name_BD, name_table, user, password, host, port, df_DB):
     with closing(con) as conn:
         with conn.cursor() as cursor:
 
-            # получаем массив индексов для верного заполнения столбца INDEX
-            l1 = get_table_size(name_BD, name_table, user, password, host, port)[0]
-            indexes = np.arange(l1, l1 + len(df_DB), 1)
-
             success_rec_count = 0
             # проходимся по всем строкам новой таблицы (которую надо загрузить в БД)
             for i, row in enumerate(df_DB.values):  #
                 row = tuple(row)
-                row = (indexes[i],) + row
                 sql = f'INSERT INTO {name_table} VALUES {row};'
                 try:
                     cursor.execute(sql)
                     success_rec_count += 1
+                    con.commit()
                 except Exception as e:
                     con.commit()
                     logging.exception(f'Исключение: {e}, индекс тсроки: {i},  {row}')

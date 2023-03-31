@@ -166,7 +166,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
     # Производим парсинг постеров по выданным индексам для данного бота
     for number_of_event in range(start_i, end_i):
 
-        print(f'___{number_of_event}___')
+        print(f'___{number_of_event}___start')
 
         start_poster_pars_time = time.time()
 
@@ -232,6 +232,9 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
             inf_dict = get_inf_one_event_dict(soup, base_site_path)
 
             logging.info(f"Пост №{number_of_event} {inf_dict['name']} получен bot {bot_i}: {time.time() - time_pars_end}")
+
+            print(f'___{number_of_event}___success')
+
             time.sleep(1)
         except Exception as e:
             print(e)
@@ -316,6 +319,7 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     # Гиперпараметры для многопоточного парсинга
     count_of_bots = 3 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     parsing_indexes = get_parsing_indexes(1, number_of_posters+1, count_of_bots)
+    # parsing_indexes = get_parsing_indexes(20, 50, count_of_bots)
 
 # Потоки
     # Формирование группы потоков
