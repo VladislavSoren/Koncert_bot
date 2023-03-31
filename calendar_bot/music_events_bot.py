@@ -80,9 +80,10 @@ def get_names_imgs_pays_lists(table_name):
 
     for name, date_day_mon in zip(df_events['names'].values, df_events['dates_day_mon'].values):
         name_img_pay = get_row_by_name_and_date('koncert_bot', 'events', USER, PASSWORD, HOST, PORT, name, date_day_mon)
-        names_events.append(name_img_pay[0])
-        urls_images_events.append(name_img_pay[1])
-        urls_payments_events.append(name_img_pay[2])
+        if name_img_pay != None:
+            names_events.append(name_img_pay[0])
+            urls_images_events.append(name_img_pay[1])
+            urls_payments_events.append(name_img_pay[2])
 
     return names_events, urls_images_events, urls_payments_events
 
