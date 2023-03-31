@@ -314,7 +314,8 @@ async def post_media_groups(callback, names_events, urls_images_events, urls_pay
                 media = types.MediaGroup()
                 media_count = 0
 
-    await bot.send_media_group(callback.from_user.id, media=media)
+    if len(media.media) != 0:
+        await bot.send_media_group(callback.from_user.id, media=media)
     await bot.send_message(chat_id=callback.from_user.id,
                            text='Для приобретения билета выберите постер и нажмите на ссылку "Купить билет", затем СТАРТ')
     return 'Ready!'
