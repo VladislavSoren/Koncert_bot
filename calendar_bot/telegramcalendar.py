@@ -26,6 +26,9 @@ PASSWORD = os.getenv('PASSWORD')
 HOST = os.getenv('HOST')
 PORT = os.getenv('PORT')
 
+events_table_name = 'events_vladimir'
+
+
 def create_callback_data(action, year, month, day):
     """ Create the callback data associated to each button"""
     return messages.CALENDAR_CALLBACK + ";" + ";".join([action, str(year), str(month), str(day)])
@@ -58,7 +61,7 @@ async def create_calendar(year=None,month=None):
     Markup.row(InlineKeyboardButton(calendar.month_name[month]+" "+str(year),callback_data=data_ignore))
 
     # Получаем дни с событиями в текущем месяце
-    dates_with_events = get_dates_with_events('koncert_bot', 'events', USER, PASSWORD, HOST, PORT, 'dates_year_mon_day',
+    dates_with_events = get_dates_with_events('koncert_bot', events_table_name, USER, PASSWORD, HOST, PORT, 'dates_year_mon_day',
                                               curr_year_month)
     dates_with_events = set(dates_with_events)
 

@@ -29,6 +29,9 @@ PASSWORD = os.getenv('PASSWORD')
 HOST = os.getenv('HOST')
 PORT = os.getenv('PORT')
 
+expected_events = 'expected_events_vladimir'
+afish_events = 'afish_events_vladimir'
+
 class Program_State(StatesGroup):
     expected_mode = State()  # Режим обратной связи
     afish_mode = State()
@@ -60,13 +63,14 @@ def create_main_menu():
 
 def change_town_markup():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    item1 = types.KeyboardButton("Иваново", )
+    # item1 = types.KeyboardButton("Иваново", )
     item2 = types.KeyboardButton("Владимир")
-    item3 = types.KeyboardButton("Кострома", )
-    item4 = types.KeyboardButton("Ярославль")
+    # item3 = types.KeyboardButton("Кострома", )
+    # item4 = types.KeyboardButton("Ярославль")
     markup.add('Мой город:')
-    markup.add(item1, item2)
-    markup.add(item3, item4)
+    # markup.add(item1, item2)
+    # markup.add(item3, item4)
+    markup.add(item2)
     return markup
 
 
@@ -79,7 +83,7 @@ def get_names_imgs_pays_lists(table_name):
     df_events = get_table('koncert_bot', table_name, USER, PASSWORD, HOST, PORT)
 
     for name, date_day_mon in zip(df_events['names'].values, df_events['dates_day_mon'].values):
-        name_img_pay = get_row_by_name_and_date('koncert_bot', 'events', USER, PASSWORD, HOST, PORT, name, date_day_mon)
+        name_img_pay = get_row_by_name_and_date('koncert_bot', 'events_vladimir', USER, PASSWORD, HOST, PORT, name, date_day_mon)
         if name_img_pay != None:
             names_events.append(name_img_pay[0])
             urls_images_events.append(name_img_pay[1])
@@ -170,7 +174,8 @@ async def handler_start(message: types.Message, state: FSMContext):
 
             for url_event in urls_payments_events:
                 if reference in url_event:
-                    await message.answer(f"Приобретите билет по ссылке {url_event}") #здесь в  reference должен быть юзернейм, того кто создал ссылку
+                    url_website_html = f''' <i><a href="{url_event}"><b>💸Приобретите билет по ссылке💸 </b></a></i> '''
+                    await message.answer(url_website_html,  parse_mode=ParseMode.HTML, disable_web_page_preview=True) #здесь в  reference должен быть юзернейм, того кто создал ссылку
                     break
 
 
@@ -205,7 +210,7 @@ async def get_expected_events(message, state: FSMContext):
     task = asyncio.create_task(stop_states_and_set(state, 'expected_mode'))
     status = await task
 
-    names_events, urls_images_events, urls_payments_events = get_names_imgs_pays_lists('expected_events')
+    names_events, urls_images_events, urls_payments_events = get_names_imgs_pays_lists(expected_events)
 
     # Отправляем медиагруппы
     task = asyncio.create_task(post_media_groups(message, names_events, urls_images_events, urls_payments_events))
@@ -224,7 +229,7 @@ async def get_afish_events(message, state: FSMContext):
     task = asyncio.create_task(stop_states_and_set(state, 'afish_mode'))
     status = await task
 
-    names_events, urls_images_events, urls_payments_events = get_names_imgs_pays_lists('afish_events')
+    names_events, urls_images_events, urls_payments_events = get_names_imgs_pays_lists(afish_events)
 
     # Отправляем медиагруппы
     task = asyncio.create_task(post_media_groups(message, names_events, urls_images_events, urls_payments_events))
@@ -334,7 +339,7 @@ async def inline_calendar_handler(callback):
         date = str(date)[:10]
         try:
             cols = 'names, urls_images, urls_payments'
-            df_events_by_date = get_rows_by_date('koncert_bot', 'events', USER, PASSWORD, HOST, PORT, date, cols)
+            df_events_by_date = get_rows_by_date('koncert_bot', 'events_vladimir', USER, PASSWORD, HOST, PORT, date, cols)
 
             # Если в базе есть информация о событиях на указанный день
             if len(df_events_by_date) != 0:
