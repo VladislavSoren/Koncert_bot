@@ -79,6 +79,8 @@ def get_names_imgs_pays_lists(table_name):
     names_events = []
     urls_images_events = []
     urls_payments_events = []
+    dates_day_mon = []
+    times_events = []
 
     df_events = get_table('koncert_bot', table_name, USER, PASSWORD, HOST, PORT)
 
@@ -88,6 +90,8 @@ def get_names_imgs_pays_lists(table_name):
             names_events.append(name_img_pay[0])
             urls_images_events.append(name_img_pay[1])
             urls_payments_events.append(name_img_pay[2])
+            dates_day_mon.append(name_img_pay[3])
+            times_events.append(name_img_pay[4])
 
     return names_events, urls_images_events, urls_payments_events
 
@@ -141,7 +145,7 @@ async def handler_start(message: types.Message, state: FSMContext):
         # Если юзер зареган, то в основное меню, иначе заносим его в бд
         if user_id in users['user_id'].values:
             markup = create_main_menu()
-            await bot.send_message(message.chat.id, 'Выбирайте что душе угодно', reply_markup=markup)
+            await bot.send_message(message.chat.id, 'Нажмите на ссылку ⤵️', reply_markup=markup)
         else:
             # Заносим юзера в БД
             new_row = get_user_inf(message)
@@ -210,10 +214,15 @@ async def get_expected_events(message, state: FSMContext):
     task = asyncio.create_task(stop_states_and_set(state, 'expected_mode'))
     status = await task
 
-    names_events, urls_images_events, urls_payments_events = get_names_imgs_pays_lists(expected_events)
+    names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events = get_names_imgs_pays_lists(expected_events)
 
     # Отправляем медиагруппы
-    task = asyncio.create_task(post_media_groups(message, names_events, urls_images_events, urls_payments_events))
+    task = asyncio.create_task(post_media_groups(message,
+                                                 names_events,
+                                                 urls_images_events,
+                                                 urls_payments_events,
+                                                 dates_day_mon,
+                                                 times_events,))
     status = await task
 
     async with state.proxy() as user_request_inf:
@@ -229,10 +238,15 @@ async def get_afish_events(message, state: FSMContext):
     task = asyncio.create_task(stop_states_and_set(state, 'afish_mode'))
     status = await task
 
-    names_events, urls_images_events, urls_payments_events = get_names_imgs_pays_lists(afish_events)
+    names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events = get_names_imgs_pays_lists(afish_events)
 
     # Отправляем медиагруппы
-    task = asyncio.create_task(post_media_groups(message, names_events, urls_images_events, urls_payments_events))
+    task = asyncio.create_task(post_media_groups(message,
+                                                 names_events,
+                                                 urls_images_events,
+                                                 urls_payments_events,
+                                                 dates_day_mon,
+                                                 times_events,))
     status = await task
 
     async with state.proxy() as user_request_inf:
@@ -299,14 +313,37 @@ async def event_callback(callback: types.CallbackQuery, state: FSMContext):
 
 
 # Функция отправки медиагрупп юзеру
-async def post_media_groups(callback, names_events, urls_images_events, urls_payments_events):
+async def post_media_groups(callback,
+                            names_events,
+                            urls_images_events,
+                            urls_payments_events,
+                            dates_day_mon,
+                            times_events,):
+
+    # Для хранения информации событий БЕЗ фото
+    names_events_no_img = []
+    dates_day_mon_no_img = []
+    times_events_no_img = []
+    urls_payments_events_no_img = []
+
     media_count = 0
     media = types.MediaGroup()
-    for name_event, url_photo, url_website in zip(names_events, urls_images_events, urls_payments_events):
+    for name_event, url_photo, url_website, date_day_mon, time_event in zip(names_events,
+                                                  urls_images_events,
+                                                  urls_payments_events,
+                                                  dates_day_mon,
+                                                  times_events,):
 
         # Пока просто костыльно шлём нахер такую дурь
-        if (url_photo == 'None') or (url_website == 'None') or (name_event == 'None'):
-            pass
+        if (url_website == 'None') or (name_event == 'None'):
+            continue
+        elif url_photo == 'None':
+            names_events_no_img.append(name_event)
+            dates_day_mon_no_img.append(date_day_mon)
+            times_events_no_img.append(time_event)
+
+            start_link = await get_start_link(str(url_website)[-20:], encode=True)
+            urls_payments_events_no_img.append(start_link)
         else:
             # Получаем Deep_link ссылку на вход в бота ИЗ части ссылки на событие
             start_link = await get_start_link(str(url_website)[-20:], encode=True)
@@ -323,6 +360,24 @@ async def post_media_groups(callback, names_events, urls_images_events, urls_pay
         await bot.send_media_group(callback.from_user.id, media=media)
     await bot.send_message(chat_id=callback.from_user.id,
                            text='Для приобретения билета выберите постер и нажмите на ссылку "Купить билет", затем СТАРТ')
+
+    text_inf = ''
+    count = 1
+    for name_event, date_day_mon, time_event, url_website in zip(names_events_no_img,
+                                                    dates_day_mon_no_img,
+                                                    times_events_no_img,
+                                                    urls_payments_events_no_img,):
+        text_inf = text_inf + f'''{count}. <b>{name_event}</b>\nВремя: <i>{time_event}</i>\n<a href="{url_website}">💸КУПИТЬ БИЛЕТ💸</a>\n\n'''
+
+        # url_website_html = f'''<a href="{start_link}">💸КУПИТЬ БИЛЕТ💸\n{name_event}</a>'''
+
+        count += 1
+
+    await bot.send_message(chat_id=callback.from_user.id,
+                           text=text_inf,
+                           disable_web_page_preview=True,
+                           parse_mode=ParseMode.HTML,)
+
     return 'Ready!'
 
 
@@ -338,7 +393,7 @@ async def inline_calendar_handler(callback):
                         text=messages.calendar_response_message % (date.strftime("%d/%m/%Y")))
         date = str(date)[:10]
         try:
-            cols = 'names, urls_images, urls_payments'
+            cols = 'names, urls_images, urls_payments, dates_day_mon, times_events'
             df_events_by_date = get_rows_by_date('koncert_bot', 'events_vladimir', USER, PASSWORD, HOST, PORT, date, cols)
 
             # Если в базе есть информация о событиях на указанный день
@@ -346,9 +401,16 @@ async def inline_calendar_handler(callback):
                 names_events = df_events_by_date['names'].values
                 urls_images_events = df_events_by_date['urls_images'].values
                 urls_payments_events = df_events_by_date['urls_payments'].values
+                dates_day_mon = df_events_by_date['dates_day_mon'].values
+                times_events = df_events_by_date['times_events'].values
 
                 # Отправляем медиагруппы
-                task = asyncio.create_task(post_media_groups(callback, names_events, urls_images_events, urls_payments_events))
+                task = asyncio.create_task(post_media_groups(callback,
+                                                             names_events,
+                                                             urls_images_events,
+                                                             urls_payments_events,
+                                                             dates_day_mon,
+                                                             times_events,))
                 status = await task
 
             else:

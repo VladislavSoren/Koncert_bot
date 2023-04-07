@@ -302,7 +302,7 @@ def get_dates_with_events(name_BD, name_table, user, password, host, port, col_n
 def get_row_by_name_and_date(name_BD, name_table, user, password, host, port, name, date_day_mon):
 
     con = create_connection(name_BD, user, password, host, port)
-    sql = f'''  SELECT names, urls_images, urls_payments 
+    sql = f'''  SELECT names, urls_images, urls_payments, dates_day_mon, times_events 
                 FROM {name_table} 
                 WHERE "names"='{name}' AND "dates_day_mon"='{date_day_mon}';''' # чем заполнять пустые значения?
 
