@@ -92,11 +92,12 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
         inf_dict['date_day_mon'] = 'None'
         inf_dict['time_event'] = 'None'
     try:
-        inf_dict['full_date'] = soup_obj.find_all('div', class_='date-entertem')[0]['content']
+        inf_dict['full_date'] = soup_obj.find_all('div', class_='date-entertem')[0]['content'][:10]
         date_y_m_d = datetime.datetime.strptime(inf_dict['full_date'], '%Y-%m-%d')
         inf_dict['date_year'] = str(date_y_m_d.year)
     except:
         inf_dict['full_date'] = 'None'
+        inf_dict['date_year'] = 'None'
     try:
         inf_dict['description'] = soup_obj.find_all('div', class_='decription-cart')[0].text
     except:
@@ -341,7 +342,7 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     return 'Ready'
 
 
-def get_inf_expected_and_afish(website):
+def get_inf_expected_and_afish(website, expected_events, afish_events):
 
     WEB_DRIVER_PATH = 'Drivers/chromedriver/chromedriver'  # Later in environment variable!
 
@@ -370,13 +371,13 @@ def get_inf_expected_and_afish(website):
 
     # Заносим информацию по всем блокам в БД
     try:
-        drop_table('koncert_bot', 'expected_events', USER, PASSWORD, HOST, PORT)
-        drop_table('koncert_bot', 'afish_events', USER, PASSWORD, HOST, PORT)
+        drop_table('koncert_bot', expected_events, USER, PASSWORD, HOST, PORT)
+        drop_table('koncert_bot', afish_events, USER, PASSWORD, HOST, PORT)
     except:
         pass
     finally:
-        create_table('koncert_bot', 'expected_events', df_expected_events, USER, PASSWORD, HOST, PORT)
-        create_table('koncert_bot', 'afish_events', df_afish_events, USER, PASSWORD, HOST, PORT)
+        create_table('koncert_bot', expected_events, df_expected_events, USER, PASSWORD, HOST, PORT)
+        create_table('koncert_bot', afish_events, df_afish_events, USER, PASSWORD, HOST, PORT)
 
     # t1 = get_table('koncert_bot', 'expected_events', USER, PASSWORD, HOST, PORT)
     # t2 = get_table('koncert_bot', 'afish_events', USER, PASSWORD, HOST, PORT)
