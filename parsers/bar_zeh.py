@@ -64,18 +64,36 @@ def get_inf_one_event_dict(soup_html_main_page,
         date_place_name_str = date_place_name_str.replace('\xa0', ' ')
         date_day_mon, place, name = date_place_name_str.split('//')
 
+        # Кастыль!
+        year_now = '2023'
 
-        # '15.04 // КБ ЦЕХ // ЯйцЫ Fаберже'
+        # Приводим дату вида '07.04' к виду dates_year_mon_day '2023-04-07'
+        date_day_mon = date_day_mon.strip()
+        date_day_mon_year_str = f'{date_day_mon}.{year_now}'
+        date_y_m_d_time = datetime.datetime.strptime(date_day_mon_year_str, '%d.%m.%Y').date()
+        date_y_m_d_str = str(date_y_m_d_time)
 
+        # Выкидываем из имени грязь (вообще бы всем данным щели прочистить)
+        # name = name.replace("'", '') # Удаляем кавычки из имени
+        name = re.sub(r'[^!?,._\w\- ]+', '', name)
+
+        # Кладём подготовленные данные в словарь
+        inf_dict['year'] = year_now
+        inf_dict['date_year_mon_day'] = date_y_m_d_str
         inf_dict['name'] = name.strip()
         inf_dict['place'] = place.strip()
-        inf_dict['date_day_mon'] = date_day_mon.strip()
+
+    
     except:
         inf_dict['name'] = 'None'
         inf_dict['place'] = 'None'
-        inf_dict['date_day_mon'] = 'None'
+        inf_dict['date_year_mon_day'] = 'None'
     try:
-        inf_dict['description'] = soup_html_main_page.find_all('div', class_='t-card__descr t-descr t-descr_xs')[0].text
+
+        description = soup_html_main_page.find_all('div', class_='t-card__descr t-descr t-descr_xs')[0].text
+        description = re.sub(r'[^!?,._\w\- ]+', '', description)
+        inf_dict['description'] = description
+
     except:
         inf_dict['description'] = 'None'
 
@@ -113,14 +131,12 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
 
     # Списки для записи в базу
     dates_year = []
-    urls_payments = []
-    urls_images = []
+    dates_year_mon_day = []
     names = []
     places = []
     descriptions = []
-    dates_year_mon_day = []
-    dates_day_mon = []
-    times_events = []
+    urls_payments = []
+    urls_images = []
 
     # Списки для записи исключений
     indexes_pages_except_not_inter = []
@@ -140,7 +156,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
     count_live_posters = 0
     # Производим парсинг постеров по выданным индексам для данного бота
     while True:
-
+    # for _ in range(0, 2):
         print(f'___{number_of_event}___start')
 
         start_poster_pars_time = time.time()
@@ -228,8 +244,9 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         time.sleep(1)
 
         # Складываем данные в списки для БД
+        dates_year.append(inf_dict['year'])
+        dates_year_mon_day.append(inf_dict['date_year_mon_day'])
         names.append(inf_dict['name'])
-        dates_day_mon.append(inf_dict['date_day_mon'])
         places.append(inf_dict['place'])
         descriptions.append(inf_dict['description'])
         urls_images.append(inf_dict['img'])
@@ -251,8 +268,9 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
     logging.info(f"Closing drivers time in bot : {time.time() - time_pars_end}")
 
     events_inf_table = pd.DataFrame(data={
+        'year' : dates_year,
+        'dates_year_mon_day': dates_year_mon_day,
         'names': names,
-        'dates_day_mon': dates_day_mon,
         'places': places,
         'descriptions': descriptions,
         'urls_images': urls_images,
@@ -271,7 +289,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
 
 
 # Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
-def get_inf_all_events(website, base_site_path, target_table_in_DB):
+def get_inf_all_events(website, target_table_in_DB):
 
     # Global time
     time_pars_global = time.time()
@@ -293,9 +311,6 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
     # Собираем информацию о событиях и кладём в базу
     get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB)
-
-
-
 
     # Закрываем драйвера
     time_pars_end = time.time()

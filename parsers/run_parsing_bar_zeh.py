@@ -19,6 +19,6 @@ base_site_path = 'https://xn----7sbcs7c6af.xn--p1ai/'
 
 stop_process = None
 #  stop_process 'stop_all'
-inf_dict = get_inf_all_events(website_all_events, base_site_path, 'unknown')
+inf_dict = get_inf_all_events(website_all_events, 'events_bar_zeh')
 
 

@@ -24,6 +24,8 @@ import logging
 import datetime
 import copy
 
+from parsers.functions_secondary import create_driver, get_parsing_indexes
+
 # Конфиденциальные данные
 load_dotenv(find_dotenv()) # погрузка .env
 USER = os.getenv('USER')
@@ -106,32 +108,6 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
         inf_dict['payment_link'] = 'None'
 
     return inf_dict
-
-
-def get_parsing_indexes(start_ind, end_ind, count_bot):
-
-    count_record = (end_ind - start_ind) + 1
-    print(count_record)
-
-    part = count_record / count_bot
-    part = math.ceil(part)
-
-    return range(start_ind, start_ind + part * (count_bot + 1), part)
-
-
-# Функция получения драйвера по url страницы
-def create_driver():
-    # WEB_DRIVER_PATH = 'Drivers/geckodriver-v0.32.2-win-aarch64/geckodriver'  # Later in environment variable!
-    WEB_DRIVER_PATH = 'Drivers/chromedriver/chromedriver'  # Later in environment variable!
-
-    # options
-    options = webdriver.ChromeOptions()
-    options.headless = True
-
-    driver = webdriver.Chrome(executable_path=WEB_DRIVER_PATH,
-                                options=options)
-
-    return driver
 
 
 def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i, target_table_in_DB,
@@ -319,7 +295,7 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     # Гиперпараметры для многопоточного парсинга
     count_of_bots = 3 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     parsing_indexes = get_parsing_indexes(1, number_of_posters+1, count_of_bots)
-    # parsing_indexes = get_parsing_indexes(20, 50, count_of_bots)
+    # parsing_indexes = get_parsing_indexes(35, 40, count_of_bots)
 
 # Потоки
     # Формирование группы потоков
