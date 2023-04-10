@@ -274,6 +274,20 @@ def update_values(name_BD, name_table, user, password, host, port, name_column, 
             con.commit()
 
 
+# Функция изменения ВСЕХ значений столбца
+def update_user_platform(name_BD, name_table, user, password, host, port, user_id,  new_platform, ):
+    con = create_connection(name_BD, user, password, host, port)
+
+    sql = f'''UPDATE {name_table} SET "platform" = '{new_platform}' WHERE "user_id"={user_id} ;'''
+
+    #	print(sql)
+    with closing(con) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(sql)
+            # фиксируем изменеия *ВАЖНО!
+            con.commit()
+
+
 # Функция получения строк по дате
 def get_rows_by_date(name_BD, name_table, user, password, host, port, date, cols):
     connection = create_connection(name_BD, user, password, host, port)
@@ -299,7 +313,7 @@ def get_dates_with_events(name_BD, name_table, user, password, host, port, col_n
 
 
 # Функция получения всех дат с событиями текущего месяца
-def get_row_by_name_and_date(name_BD, name_table, user, password, host, port, name, date_day_mon):
+def get_row_by_name_and_date(name_BD, name_table, user, password, host, port, cols, name, date_day_mon):
 
     con = create_connection(name_BD, user, password, host, port)
     sql = f'''  SELECT names, urls_images, urls_payments, dates_day_mon, times_events 
@@ -313,6 +327,22 @@ def get_row_by_name_and_date(name_BD, name_table, user, password, host, port, na
             # фиксируем изменеия *ВАЖНО!
             for row in cursor:
                 return row
+
+
+# Функция получения платформы юзера
+def get_platform(name_BD, name_table, user, password, host, port, user_id):
+
+    con = create_connection(name_BD, user, password, host, port)
+    sql = f'''SELECT platform FROM {name_table} WHERE "user_id"={user_id};''' # чем заполнять пустые значения?
+
+    with closing(con) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(sql)
+            # фиксируем изменеия *ВАЖНО!
+            for row in cursor:
+                return row[0]
+
+
 
 # Функция получения всех дат с событиями текущего месяца
 def insert_row(name_BD, name_table, user, password, host, port, new_row):

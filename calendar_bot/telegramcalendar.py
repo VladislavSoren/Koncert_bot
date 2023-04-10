@@ -26,8 +26,6 @@ PASSWORD = os.getenv('PASSWORD')
 HOST = os.getenv('HOST')
 PORT = os.getenv('PORT')
 
-events_table_name = 'events_vladimir'
-
 
 def create_callback_data(action, year, month, day):
     """ Create the callback data associated to each button"""
@@ -40,7 +38,7 @@ def get_date_without_time(now_date_y_m_d):
     return now_date_y_m_d
 
 
-async def create_calendar(year=None,month=None):
+async def create_calendar(events_table_name, year=None,month=None):
     """
     Create an inline keyboard with the provided year and month
     :param int year: Year to use in the calendar, if None the current year is used.
@@ -102,7 +100,7 @@ async def create_calendar(year=None,month=None):
 
 
 # Функция обновления календаря
-async def process_calendar_selection(callback, bot):
+async def process_calendar_selection(callback, bot, events_table_name):
     """
     Process the callback_query. This method generates a new calendar if forward or
     backward is pressed. This method should be called inside a CallbackQueryHandler.
@@ -130,7 +128,7 @@ async def process_calendar_selection(callback, bot):
         pre = curr - datetime.timedelta(days=1)
 
         # Создаём задачу по созданию календаря
-        task_create_calendar = asyncio.create_task(create_calendar(int(pre.year),int(pre.month)))
+        task_create_calendar = asyncio.create_task(create_calendar(events_table_name, int(pre.year),int(pre.month)))
 
         await bot.edit_message_text(text=query.message.text,
             chat_id=query.message.chat.id,
@@ -141,7 +139,7 @@ async def process_calendar_selection(callback, bot):
         ne = curr + datetime.timedelta(days=31)
 
         # Создаём задачу по созданию календаря
-        task_create_calendar = asyncio.create_task(create_calendar(int(ne.year),int(ne.month)))
+        task_create_calendar = asyncio.create_task(create_calendar(events_table_name, int(ne.year),int(ne.month)))
 
         await bot.edit_message_text(text=query.message.text,
             chat_id=query.message.chat.id,

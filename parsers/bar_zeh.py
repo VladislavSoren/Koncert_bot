@@ -82,8 +82,6 @@ def get_inf_one_event_dict(soup_html_main_page,
         inf_dict['date_year_mon_day'] = date_y_m_d_str
         inf_dict['name'] = name.strip()
         inf_dict['place'] = place.strip()
-
-    
     except:
         inf_dict['name'] = 'None'
         inf_dict['place'] = 'None'
@@ -118,6 +116,8 @@ def get_inf_one_event_dict(soup_html_main_page,
             elements_list = soup_html_ticket_page_reserv.find_all('a', class_=class_name)
             inf_dict['payment_link'] = elements_list[0]['href']
 
+    inf_dict['times_events'] = 'На сайте покупки билетов'
+
     # 'tn-atom__img t-img loaded'
     # soup_html_ticket_page.find_all('img', class_='tn-atom__img t-img loaded')[0]['src']
     return inf_dict
@@ -137,6 +137,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
     descriptions = []
     urls_payments = []
     urls_images = []
+    times_events = []
 
     # Списки для записи исключений
     indexes_pages_except_not_inter = []
@@ -252,13 +253,13 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         urls_images.append(inf_dict['img'])
         urls_payments.append(inf_dict['payment_link'])
         indexes_good_pages.append(number_of_event)
+        times_events.append(inf_dict['times_events'])
 
         logging.info(f"One poster parsing time in bot : {time.time() - start_poster_pars_time}")
 
         # Условие выхода из парсинга (кол-во спаршенных живых == кол-ву найденных на странице)
         if count_live_posters == number_of_posters:
             break
-
 
     time_pars_end = time.time()
     driver_2.close()
