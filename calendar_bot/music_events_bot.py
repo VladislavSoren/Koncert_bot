@@ -28,7 +28,7 @@ logging.basicConfig(filename="py_log.log",
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
 
-logging.warning(f"Завершена конфигурация логгирования")
+logging.warning(f"Finish logging config")
 
 # Конфиденциальные данные
 load_dotenv(find_dotenv()) # погрузка .env
@@ -51,11 +51,7 @@ bot = Bot(token=API_TOKEN)
 storage = MemoryStorage()
 dp = Dispatcher(bot, storage=storage)
 
-# Параметры логирования
-logging.basicConfig(filename="py_log.log",
-                    filemode="w",
-                    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-                    level=logging.INFO)
+logging.warning(f"Finish config of bot")
 
 def create_main_menu():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
@@ -68,7 +64,7 @@ def create_main_menu():
     markup.add(item0)
     markup.add(item1, item2)
     markup.add(item3)
-    markup.add(item4, item5)
+    # markup.add(item4, item5)
     return markup
 
 
@@ -484,7 +480,10 @@ async def inline_calendar_handler(callback):
 
     return urls_payments_events
 
+logging.warning(f"Finish config handlers and functions")
 
 if __name__ == '__main__':
+    logging.warning(f"Start polling")
     executor.start_polling(dp, skip_updates=True)
+    logging.warning(f"Finish polling")
 
