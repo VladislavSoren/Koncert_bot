@@ -21,6 +21,15 @@ from aiogram.utils.deep_linking import get_start_link, decode_payload, _create_l
 # Функции работы с БД
 from DB_functions import *
 
+
+# Параметры логирования
+logging.basicConfig(filename="py_log.log",
+                    filemode="w",
+                    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+                    level=logging.INFO)
+
+logging.warning(f"Завершена конфигурация логгирования")
+
 # Конфиденциальные данные
 load_dotenv(find_dotenv()) # погрузка .env
 API_TOKEN = os.getenv('TG_ADMIN_TOKEN')
