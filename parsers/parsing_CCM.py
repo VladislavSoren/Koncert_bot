@@ -1,3 +1,5 @@
+from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB
+
 from dotenv import load_dotenv, find_dotenv
 import os
 import time
@@ -8,6 +10,7 @@ from selenium.webdriver.common.by import By
 from bs4 import BeautifulSoup
 import logging
 from parsers.functions_secondary import create_driver, get_parsing_indexes
+
 
 
 
@@ -144,7 +147,7 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
     })
 
     time_pars_end = time.time()
-#    insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
+    insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
 
     return inf_dict
 #######################################################################################################################
@@ -184,7 +187,7 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
 
     try:
         date_y_m_d = datetime.datetime.strptime(soup_obj.find_all('p')[1].contents[0], '%d-%m-%Y %H:%M').date()
-        inf_dict['dates_year_mon_day'] = date_y_m_d
+        inf_dict['dates_year_mon_day'] = str(date_y_m_d)
         inf_dict['year'] = str(date_y_m_d.year)
     except:
         inf_dict['year'] = 'None'

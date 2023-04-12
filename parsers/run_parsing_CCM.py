@@ -12,4 +12,4 @@ PORT = os.getenv('PORT')
 website_all_events = 'https://vgso.ru/?menu=concert&group=704'
 base_site_path = 'https://vgso.ru'
 
-inf_dict = get_inf_all_events(website_all_events, base_site_path, 'events')
+inf_dict = get_inf_all_events(website_all_events, base_site_path, 'events_ccm')

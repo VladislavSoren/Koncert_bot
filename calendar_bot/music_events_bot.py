@@ -57,12 +57,12 @@ def create_main_menu():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
     item0 = types.KeyboardButton("Сменить платформу", )
     item1 = types.KeyboardButton("Самые ожидаемые концерты", )
-    item2 = types.KeyboardButton("Афиша")
+    # item2 = types.KeyboardButton("Афиша")
     item3 = types.KeyboardButton("Календарь", )
     item4 = types.KeyboardButton("Сменить город")
     item5 = types.KeyboardButton("Прочее")
     markup.add(item0)
-    markup.add(item1, item2)
+    markup.add(item1)
     markup.add(item3)
     # markup.add(item4, item5)
     return markup
@@ -84,8 +84,10 @@ def change_platform_markup():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
     item1 = types.KeyboardButton("Владимир Концерт")
     item2 = types.KeyboardButton("Бар ЦЕХ")
+    item3 = types.KeyboardButton("ЦКМ")
     markup.add(item1)
     markup.add(item2)
+    markup.add(item3)
 
     return markup
 
@@ -141,6 +143,8 @@ def get_events_table_for_platform(users_table, USER, PASSWORD, HOST, PORT, user_
         events_table = 'events_vladimir'
     elif platform == 'bar_zeh':
         events_table = 'events_bar_zeh'
+    elif platform == 'ccm':
+        events_table = 'events_ccm'
     return events_table
 
 
@@ -227,7 +231,8 @@ async def update_user_town(message, state: FSMContext):
 
 # Функция изменения платформы для юзера в БД
 @dp.message_handler(lambda message: (message.text == "Владимир Концерт") or
-                                    (message.text == "Бар ЦЕХ"),
+                                    (message.text == "Бар ЦЕХ") or
+                                    (message.text == "ЦКМ"),
                     state='*')
 async def update_platform(message, state: FSMContext):
 
@@ -249,7 +254,8 @@ async def update_platform(message, state: FSMContext):
         update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'vladimirkoncert')
     elif new_platform == "Бар ЦЕХ":
         update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'bar_zeh')
-
+    elif new_platform == "ЦКМ":
+        update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ccm')
 
 # Функция получения самых ожидаемых событий
 @dp.message_handler(lambda message: (message.text == "Самые ожидаемые концерты"),
