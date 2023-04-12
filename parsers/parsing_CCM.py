@@ -93,7 +93,7 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
     driver_2 = create_driver()
 
     # Перебор отсеянных элементов
-    for prod_ref in prod_refs:
+    for number_element, prod_ref in enumerate(prod_refs, start=1):
         # Формируем путь к страничке с мероприятием
         path_ref = base_site_path + prod_ref
 
@@ -113,16 +113,15 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
 
 
         # Аппендим данные
-        dates_year.append(inf_dict['date_year'])
-        dates_year_mon_day.append(inf_dict['full_date'])
+        dates_year.append(inf_dict['year'])
+        dates_year_mon_day.append(inf_dict['dates_year_mon_day'])
         names.append(inf_dict['name'])
-        dates_day_mon.append(inf_dict['date_day_mon'])
         times_events.append(inf_dict['time_event'])
         places.append(inf_dict['place'])
         descriptions.append(inf_dict['description'])
         urls_images.append(inf_dict['img'])
         urls_payments.append(inf_dict['payment_link'])
-        indexes_good_pages.append(number_of_event)
+        indexes_good_pages.append(number_element)
 
         #logging.info(f"One poster parsing time in bot {bot_i}: {time.time() - start_poster_pars_time}")
 
@@ -133,16 +132,15 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
 
     # Формируем DataFrame
     events_inf_table = pd.DataFrame(data={
-        'dates_year' : dates_year,
+        'year' : dates_year,
         'dates_year_mon_day': dates_year_mon_day,
         'names': names,
-        'dates_day_mon': dates_day_mon,
-        'times_events': times_events,
         'places': places,
         'descriptions': descriptions,
         'urls_images': urls_images,
         'urls_payments': urls_payments,
         'indexes_events_on_site': indexes_good_pages,
+        'times_events': times_events,
     })
 
     time_pars_end = time.time()
@@ -179,19 +177,18 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
     try:
         prod_timedate = soup_obj.find_all('p')[1].contents[0].text
         timedates_clean = [i for i in prod_timedate.split('\n') if i != '']
-        inf_dict['date_day_mon'] = timedates_clean[0][:10]
         inf_dict['time_event'] = timedates_clean[0][11:]
     except:
-        inf_dict['date_day_mon'] = 'None'
+
         inf_dict['time_event'] = 'None'
 
     try:
-        inf_dict['full_date'] = soup_obj.find_all('p')[1].contents[0]
-        date_y_m_d = datetime.datetime.strptime(inf_dict['full_date'], '%d-%m-%Y %H:%M')
-        inf_dict['date_year'] = str(date_y_m_d.year)
+        date_y_m_d = datetime.datetime.strptime(soup_obj.find_all('p')[1].contents[0], '%d-%m-%Y %H:%M').date()
+        inf_dict['dates_year_mon_day'] = date_y_m_d
+        inf_dict['year'] = str(date_y_m_d.year)
     except:
-        inf_dict['full_date'] = 'None'
-        inf_dict['date_year'] = 'None'
+        inf_dict['year'] = 'None'
+        inf_dict['dates_year_mon_day'] = 'None'
 
     try:
         inf_dict['description'] = soup_obj.find_all('p')[1].contents[6].text
@@ -200,7 +197,7 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
 
     try:
         prod_payment_link = soup_obj.find_all('a')[0]['href']
-        inf_dict['payment_link'] = base_site_path + prod_payment_link
+        inf_dict['payment_link'] = prod_payment_link
     except:
         inf_dict['payment_link'] = 'None'
 
