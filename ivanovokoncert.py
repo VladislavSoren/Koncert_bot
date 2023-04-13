@@ -1,4 +1,3 @@
-import asyncio
 
 # Подключаем потоки
 from threading import Thread
@@ -19,7 +18,7 @@ import pandas as pd
 from bs4 import BeautifulSoup
 from selenium.webdriver.common.action_chains import ActionChains
 
-from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB
+from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB, get_table_size
 import logging
 import datetime
 import copy
@@ -192,8 +191,6 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 
         driver_2.get(find_site.parent.current_url)
         driver_main_copy.execute_script("window.history.go(-1)")
-        logging.info(f"Conf driver2 time in bot {bot_i}: {time.time() - time_pars_end}")
-
 
         try:
             # Ищем элементы по заданному пути
@@ -206,8 +203,6 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
             soup = BeautifulSoup(product_html, 'html.parser')
             # Получаем словарь информации о конкретном событии
             inf_dict = get_inf_one_event_dict(soup, base_site_path)
-
-            logging.info(f"Пост №{number_of_event} {inf_dict['name']} получен bot {bot_i}: {time.time() - time_pars_end}")
 
             print(f'___{number_of_event}___success')
 
@@ -239,14 +234,11 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
         urls_payments.append(inf_dict['payment_link'])
         indexes_good_pages.append(number_of_event)
 
-        logging.info(f"One poster parsing time in bot {bot_i}: {time.time() - start_poster_pars_time}")
-
     time_pars_end = time.time()
     driver_2.close()
     driver_2.quit()
     driver_main_copy.close()
     driver_main_copy.quit()
-    logging.info(f"Closing drivers time in bot {bot_i}: {time.time() - time_pars_end}")
 
     events_inf_table = pd.DataFrame(data={
         'dates_year' : dates_year,
@@ -286,11 +278,15 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     all_posters = WebDriverWait(driver, 60).until(
         EC.presence_of_element_located((By.XPATH, "/html/body/div[4]/div/div/div/div[3]/div"))  # This is a dummy element
     )
-
     all_posters_html = all_posters.get_attribute("innerHTML")
     all_posters_soup = BeautifulSoup(all_posters_html, 'html.parser')
     str_content = str(all_posters_soup)
     number_of_posters = len(re.findall(r'box one-fours', str_content))
+
+    # Логгируем кол-во событий в базе ДО парсинга и размер базы
+    table_size_before_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    logging.info(f"table size before parsing - {table_size_before_pars}")
+    logging.info(f"count of posters on site - {number_of_posters}")
 
     # Гиперпараметры для многопоточного парсинга
     count_of_bots = 3 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -331,12 +327,14 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
 
     # Закрываем драйвера
-    time_pars_end = time.time()
     driver.close()
     driver.quit()
-    logging.info(f"Closing driver time : {time.time() - time_pars_end}")
 
+    # Логгируем кол-во событий в базе ДО парсинга и время парсинга
+    table_size_before_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    logging.info(f"table size after parsing - {table_size_before_pars}")
     logging.info(f"Parsing time global: {time.time() - time_pars_global}")
+    logging.info(f"//////////////////////////////////////////////////////")
 
     return 'Ready'
 

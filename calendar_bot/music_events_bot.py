@@ -123,6 +123,8 @@ def get_user_inf(message):
         message.from_user.username,
         message.chat.id,
         str(message.date),
+        'Владимир',
+        'vladimirkoncert'
     ]
 
     inf_list_without_None = []
@@ -193,7 +195,7 @@ async def handler_start(message: types.Message, state: FSMContext):
                     break
         except KeyError:
 
-            users = get_table('koncert_bot', 'users_ivanovo', USER, PASSWORD, HOST, PORT)
+            users = get_table('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT)
 
             # Если юзер зареган, то в основное меню, иначе заносим его в бд
             if user_id in users['user_id'].values:
@@ -202,7 +204,7 @@ async def handler_start(message: types.Message, state: FSMContext):
             else:
                 # Заносим юзера в БД
                 new_row = get_user_inf(message)
-                insert_row('koncert_bot', 'users_ivanovo', USER, PASSWORD, HOST, PORT, new_row)
+                insert_row('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, new_row)
                 markup = change_town_markup()
                 await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
 
