@@ -57,14 +57,14 @@ def create_main_menu():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
     item0 = types.KeyboardButton("Сменить платформу", )
     item1 = types.KeyboardButton("Самые ожидаемые концерты", )
-    # item2 = types.KeyboardButton("Афиша")
     item3 = types.KeyboardButton("Календарь", )
-    item4 = types.KeyboardButton("Сменить город")
-    item5 = types.KeyboardButton("Прочее")
+    # item4 = types.KeyboardButton("Перезапустить бота", )
+
     markup.add(item0)
     markup.add(item1)
     markup.add(item3)
-    # markup.add(item4, item5)
+    # markup.add(item4)
+
     return markup
 
 
@@ -322,6 +322,14 @@ async def get_calendar(message, state: FSMContext):
         chat_id=message.chat.id,
         text=messages.calendar_message,
         reply_markup=await task)
+
+
+# Функция перезапуска бота
+@dp.message_handler(lambda message: (message.text == "Перезапустить бота"),
+                    state='*')
+async def change_platform(message, state: FSMContext):
+    markup = create_main_menu()
+    await bot.send_message(message.chat.id, '/start', reply_markup=markup)
 
 
 # Функция смены платформы

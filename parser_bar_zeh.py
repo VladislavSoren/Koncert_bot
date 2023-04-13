@@ -162,6 +162,8 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
 
         start_poster_pars_time = time.time()
 
+        logging.info(f"Start_parsing_poster_bar_zeh")
+
         # Формируем путь к фрейму с данными (из-за кривой разметки путей несколько)
 
         # / html / body / div[1] / div[8] / div / div / div[1] / div / div / div[3] / div / div / div[1]

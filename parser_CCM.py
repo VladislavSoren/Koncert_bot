@@ -1,4 +1,4 @@
-from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB
+from calendar_bot.DB_functions import insert_table_to_DB
 
 from dotenv import load_dotenv, find_dotenv
 import os
@@ -9,9 +9,7 @@ import pandas as pd
 from selenium.webdriver.common.by import By
 from bs4 import BeautifulSoup
 import logging
-from parsers.functions_secondary import create_driver, get_parsing_indexes
-
-
+from parsers.functions_secondary import create_driver
 
 
 # Конфиденциальные данные
@@ -26,7 +24,6 @@ logging.basicConfig(filename="py_log.log",
                     filemode="w",
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
-
 
 
 #######################################################################################################################
@@ -53,7 +50,6 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
 #######################################################################################################################
 
 
-
 #######################################################################################################################
 # Функция получения ВСЕХ мероприятий и их перебора с занесением в БД
 def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
@@ -68,13 +64,9 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
     places = []
     descriptions = []
     dates_year_mon_day = []
-    dates_day_mon = []
     times_events = []
 
     # Списки для записи исключений
-    indexes_pages_except_not_inter = []
-    indexes_pages_exception_click_inter = []
-    indexes_pages_exception_no_elem = []
     indexes_good_pages = []
 
 
@@ -206,3 +198,5 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
 
     return inf_dict
 #######################################################################################################################
+
+

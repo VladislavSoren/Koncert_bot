@@ -18,9 +18,14 @@ def create_driver():
     # WEB_DRIVER_PATH = 'Drivers/geckodriver-v0.32.2-win-aarch64/geckodriver'  # Later in environment variable!
     WEB_DRIVER_PATH = 'Drivers/chromedriver/chromedriver'  # Later in environment variable!
     # options
-    options = webdriver.ChromeOptions()
-    options.headless = True
+    chrome_options = webdriver.ChromeOptions()
+
+    chrome_options.add_argument('--no-sandbox')
+    chrome_options.add_argument('--headless')
+    chrome_options.add_argument('--disable-dev-shm-usage')
+
+    # options.headless = True
     driver = webdriver.Chrome(executable_path=WEB_DRIVER_PATH,
-                                options=options)
+                                options=chrome_options)
     return driver
 #######################################################################################################################

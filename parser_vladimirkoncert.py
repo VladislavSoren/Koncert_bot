@@ -141,8 +141,6 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
     # Производим парсинг постеров по выданным индексам для данного бота
     for number_of_event in range(start_i, end_i):
 
-        print(f'___{number_of_event}___start')
-
         start_poster_pars_time = time.time()
 
         if (stop_process == bot_i) or (stop_process == 'stop_all'):
@@ -204,8 +202,6 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
             # Получаем словарь информации о конкретном событии
             inf_dict = get_inf_one_event_dict(soup, base_site_path)
 
-            print(f'___{number_of_event}___success')
-
             time.sleep(1)
         except Exception as e:
             print(e)
@@ -266,11 +262,21 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 # Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
 def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
+    logging.info(f"Parser in get_inf_all_events")
+
     # Global time
     time_pars_global = time.time()
 
     time_pars_end = time.time()
-    driver = create_driver()
+
+    logging.info(f"Parser before create_driver")
+    print('Parser before create_driver')
+    try:
+        driver = create_driver()
+    except Exception as e:
+        print(e)
+    logging.info(f"Parser after create_driver")
+    print('Parser before create_driver')
     driver.get(website)
     logging.info(f"Creating and conf driver time : {time.time() - time_pars_end}")
 
@@ -325,7 +331,6 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
         else:
             logging.info(f'Поток №{t} DEAD')
 
-
     # Закрываем драйвера
     driver.close()
     driver.quit()
@@ -341,16 +346,9 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
 def get_inf_expected_and_afish(website, expected_events, afish_events):
 
-    WEB_DRIVER_PATH = 'Drivers/chromedriver/chromedriver'  # Later in environment variable!
+    logging.info(f"Start parsing expected events")
 
-    # options
-    options = webdriver.ChromeOptions()
-    options.headless = True
-
-    # initialize Chrome WebDriver
-    driver = webdriver.Chrome(executable_path=WEB_DRIVER_PATH,
-                              options=options
-                              )
+    driver = create_driver()
 
     # Конфигурируем драйвер
     driver.get(website)
@@ -366,6 +364,9 @@ def get_inf_expected_and_afish(website, expected_events, afish_events):
                                                                        fullXpath_afish_events,)
     df_afish_events = pd.DataFrame(data={'names' : names_afish_events, 'dates_day_mon' : dates_afish_events})
 
+    logging.info(f"Finish parsing expected events")
+    logging.info(f"Number of expected events: {len(df_expected_events)}")
+
     # Заносим информацию по всем блокам в БД
     try:
         drop_table('koncert_bot', expected_events, USER, PASSWORD, HOST, PORT)
@@ -376,8 +377,8 @@ def get_inf_expected_and_afish(website, expected_events, afish_events):
         create_table('koncert_bot', expected_events, df_expected_events, USER, PASSWORD, HOST, PORT)
         create_table('koncert_bot', afish_events, df_afish_events, USER, PASSWORD, HOST, PORT)
 
-    # t1 = get_table('koncert_bot', 'expected_events', USER, PASSWORD, HOST, PORT)
-    # t2 = get_table('koncert_bot', 'afish_events', USER, PASSWORD, HOST, PORT)
+
+
 
 
 
