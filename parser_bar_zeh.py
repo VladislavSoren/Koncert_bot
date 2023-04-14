@@ -127,8 +127,6 @@ def get_inf_one_event_dict(soup_html_main_page,
 def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
                                  stop_process=None):
 
-    global_parsing_time = time.time()
-
     # Списки для записи в базу
     dates_year = []
     dates_year_mon_day = []
@@ -146,11 +144,9 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
     indexes_good_pages = []
 
     # Создание основного и бдуждающего драйвера, конфигурирование основного
-    time_pars_end = time.time()
     driver_main_copy = create_driver()
     driver_main_copy.get(website)
     driver_2 = create_driver()
-    logging.info(f"Creation driver_main_copy+driver2 and conf driver_main_copy time in bot: {time.time() - time_pars_end}")
 
     # Инициализируем счётчики
     number_of_event = 1
@@ -158,9 +154,6 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
     # Производим парсинг постеров по выданным индексам для данного бота
     while True:
     # for _ in range(0, 2):
-        print(f'___{number_of_event}___start')
-
-        start_poster_pars_time = time.time()
 
         logging.info(f"Start_parsing_poster_bar_zeh")
 
@@ -182,7 +175,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
             soup_html_main_page = BeautifulSoup(event_html, 'html.parser')
 
         except Exception as e:
-            print(e)
+            # print(e)
             if 'element not interactable: element has zero size' in e.msg:
                 indexes_pages_except_not_inter.append(number_of_event)
                 logging.warning(f"{indexes_pages_except_not_inter} : {e.msg}")
@@ -195,7 +188,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
                 if len(indexes_pages_exception_no_elem) > 5:
                     break
             else:
-                logging.warning(f"Ошибка : НЕОПОЗНАННАЯ ХУЙНЯ: {e}")
+                logging.warning(f"Ошибка : НЕОПОЗНАННАЯ ХУЙНЯ")
 
             # Переходим к следующему постеру
             number_of_event += 1
@@ -211,7 +204,6 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         # Конфигурируем драйвер под страницу на которую перешли по клику
         driver_2.get(find_site.parent.current_url)
         driver_main_copy.execute_script("window.history.go(-1)")
-        logging.info(f"Conf driver2 time in bot : {time.time() - time_pars_end}")
 
         # Получаем фрагмет html с ссылкой на покупку билета
         # / html / body / div[1] / div[5] / div / div / div[8]
@@ -236,8 +228,8 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
 
 
         # Сообщаем об успешности парсинга
-        logging.info(f"Пост №{number_of_event} {inf_dict['name']} получен bot: {time.time() - time_pars_end}")
-        print(f'___{number_of_event}___success')
+        logging.info(f"Пост №{number_of_event} {inf_dict['name']} получен")
+
 
         # Переходим к следующему постеру и накручиваем счётчик "живости"
         number_of_event += 1
@@ -257,18 +249,16 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         indexes_good_pages.append(number_of_event)
         times_events.append(inf_dict['times_events'])
 
-        logging.info(f"One poster parsing time in bot : {time.time() - start_poster_pars_time}")
-
         # Условие выхода из парсинга (кол-во спаршенных живых == кол-ву найденных на странице)
         if count_live_posters == number_of_posters:
             break
 
-    time_pars_end = time.time()
     driver_2.close()
     driver_2.quit()
     driver_main_copy.close()
     driver_main_copy.quit()
-    logging.info(f"Closing drivers time in bot : {time.time() - time_pars_end}")
+    logging.info(f"Number of posters: {number_of_event}")
+    logging.info(f"Number of live posters: {count_live_posters}")
 
     events_inf_table = pd.DataFrame(data={
         'year' : dates_year,
@@ -281,12 +271,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         'indexes_events_on_site': indexes_good_pages,
     })
 
-    time_pars_end = time.time()
     insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
-    logging.info(f"Saving data in BD time in bot : {time.time() - time_pars_end}")
-
-    # Фиксируем полное время парсинга и занесения в БД
-    logging.info(f"all parsing time in bot : {time.time() - global_parsing_time}")
 
     return inf_dict
 

@@ -1,7 +1,6 @@
 
 # Подключаем потоки
 from threading import Thread
-import math
 
 from dotenv import load_dotenv, find_dotenv
 import os
@@ -16,12 +15,10 @@ from selenium.webdriver.common.by import By
 import pandas as pd
 
 from bs4 import BeautifulSoup
-from selenium.webdriver.common.action_chains import ActionChains
 
 from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB, get_table_size
 import logging
 import datetime
-import copy
 
 from parsers.functions_secondary import create_driver, get_parsing_indexes
 
@@ -132,11 +129,9 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
     indexes_good_pages = []
 
     # Создание основного и бдуждающего драйвера, конфигурирование основного
-    time_pars_end = time.time()
     driver_main_copy = create_driver()
     driver_main_copy.get(website)
     driver_2 = create_driver()
-    logging.info(f"Creation driver_main_copy+driver2 and conf driver_main_copy time in bot {bot_i}: {time.time() - time_pars_end}")
 
     # Производим парсинг постеров по выданным индексам для данного бота
     for number_of_event in range(start_i, end_i):
@@ -249,9 +244,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
         'indexes_events_on_site': indexes_good_pages,
     })
 
-    time_pars_end = time.time()
     insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
-    logging.info(f"Saving data in BD time in bot {bot_i}: {time.time() - time_pars_end}")
 
     # Фиксируем полное время парсинга и занесения в БД
     logging.info(f"all parsing time in bot {bot_i}: {time.time() - global_parsing_time}")
@@ -262,23 +255,11 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 # Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
 def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
-    logging.info(f"Parser in get_inf_all_events")
-
     # Global time
     time_pars_global = time.time()
 
-    time_pars_end = time.time()
-
-    logging.info(f"Parser before create_driver")
-    print('Parser before create_driver')
-    try:
-        driver = create_driver()
-    except Exception as e:
-        print(e)
-    logging.info(f"Parser after create_driver")
-    print('Parser before create_driver')
+    driver = create_driver()
     driver.get(website)
-    logging.info(f"Creating and conf driver time : {time.time() - time_pars_end}")
 
     # Находим общее кол-во постеров на странице
     all_posters = WebDriverWait(driver, 60).until(
@@ -289,9 +270,6 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     str_content = str(all_posters_soup)
     number_of_posters = len(re.findall(r'box one-fours', str_content))
 
-    # Логгируем кол-во событий в базе ДО парсинга и размер базы
-    table_size_before_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
-    logging.info(f"table size before parsing - {table_size_before_pars}")
     logging.info(f"count of posters on site - {number_of_posters}")
 
     # Гиперпараметры для многопоточного парсинга
@@ -337,16 +315,11 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
     # Логгируем кол-во событий в базе ДО парсинга и время парсинга
     table_size_before_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
-    logging.info(f"table size after parsing - {table_size_before_pars}")
-    logging.info(f"Parsing time global: {time.time() - time_pars_global}")
-    logging.info(f"//////////////////////////////////////////////////////")
 
     return 'Ready'
 
 
 def get_inf_expected_and_afish(website, expected_events, afish_events):
-
-    logging.info(f"Start parsing expected events")
 
     driver = create_driver()
 
@@ -363,9 +336,6 @@ def get_inf_expected_and_afish(website, expected_events, afish_events):
     names_afish_events, dates_afish_events = get_names_dates_main_page(driver,
                                                                        fullXpath_afish_events,)
     df_afish_events = pd.DataFrame(data={'names' : names_afish_events, 'dates_day_mon' : dates_afish_events})
-
-    logging.info(f"Finish parsing expected events")
-    logging.info(f"Number of expected events: {len(df_expected_events)}")
 
     # Заносим информацию по всем блокам в БД
     try:

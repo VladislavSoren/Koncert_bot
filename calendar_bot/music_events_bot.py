@@ -55,9 +55,9 @@ logging.warning(f"Finish config of bot")
 
 def create_main_menu():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    item0 = types.KeyboardButton("Сменить платформу", )
-    item1 = types.KeyboardButton("Самые ожидаемые концерты", )
-    item3 = types.KeyboardButton("Календарь", )
+    item0 = types.KeyboardButton("🔄 Сменить платформу 🔄", )
+    item1 = types.KeyboardButton("❤️ Самые ожидаемые концерты ❤️", )
+    item3 = types.KeyboardButton("📅 Календарь 📅", )
     # item4 = types.KeyboardButton("Перезапустить бота", )
 
     markup.add(item0)
@@ -84,7 +84,7 @@ def change_platform_markup():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
     item1 = types.KeyboardButton("Владимир Концерт")
     item2 = types.KeyboardButton("Бар ЦЕХ")
-    item3 = types.KeyboardButton("ЦКМ")
+    item3 = types.KeyboardButton("Центр Классической Музыки")
     markup.add(item1)
     markup.add(item2)
     markup.add(item3)
@@ -234,7 +234,7 @@ async def update_user_town(message, state: FSMContext):
 # Функция изменения платформы для юзера в БД
 @dp.message_handler(lambda message: (message.text == "Владимир Концерт") or
                                     (message.text == "Бар ЦЕХ") or
-                                    (message.text == "ЦКМ"),
+                                    (message.text == "Центр Классической Музыки"),
                     state='*')
 async def update_platform(message, state: FSMContext):
 
@@ -256,11 +256,11 @@ async def update_platform(message, state: FSMContext):
         update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'vladimirkoncert')
     elif new_platform == "Бар ЦЕХ":
         update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'bar_zeh')
-    elif new_platform == "ЦКМ":
+    elif new_platform == "Центр Классической Музыки":
         update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ccm')
 
 # Функция получения самых ожидаемых событий
-@dp.message_handler(lambda message: (message.text == "Самые ожидаемые концерты"),
+@dp.message_handler(lambda message: (message.text == "❤️ Самые ожидаемые концерты ❤️"),
                     state='*')
 async def get_expected_events(message, state: FSMContext):
 
@@ -306,7 +306,7 @@ async def get_afish_events(message, state: FSMContext):
 
 
 # Функция получения календаря
-@dp.message_handler(lambda message: (message.text == "Календарь"),
+@dp.message_handler(lambda message: (message.text == "📅 Календарь 📅"),
                     state='*')
 async def get_calendar(message, state: FSMContext):
 
@@ -333,7 +333,7 @@ async def change_platform(message, state: FSMContext):
 
 
 # Функция смены платформы
-@dp.message_handler(lambda message: (message.text == "Сменить платформу"),
+@dp.message_handler(lambda message: (message.text == "🔄 Сменить платформу 🔄"),
                     state='*')
 async def change_platform(message, state: FSMContext):
     markup = change_platform_markup()

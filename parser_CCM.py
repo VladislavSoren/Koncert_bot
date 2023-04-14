@@ -30,21 +30,14 @@ logging.basicConfig(filename="py_log.log",
 # Функция ПАРСИНГА ВСЕХ событий "ЦЕНТР КЛАССИЧЕСКОЙ МУЗЫКИ"
 def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
-    # Global time
-    time_pars_global = time.time()
-    time_pars_end = time.time()
     driver = create_driver()
     driver.get(website)
 
     get_inf_dict_event_from_page(driver, base_site_path,  target_table_in_DB)
 
     # Закрываем драйвера
-    time_pars_end = time.time()
     driver.close()
     driver.quit()
-
-    logging.info(f"Closing driver time : {time.time() - time_pars_end}")
-    logging.info(f"Parsing time global: {time.time() - time_pars_global}")
 
     return 'Ready'
 #######################################################################################################################
@@ -53,8 +46,6 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
 #######################################################################################################################
 # Функция получения ВСЕХ мероприятий и их перебора с занесением в БД
 def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
-
-    global_parsing_time = time.time()
 
     # Списки для записи в базу
     dates_year = []
@@ -118,9 +109,6 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
         urls_payments.append(inf_dict['payment_link'])
         indexes_good_pages.append(number_element)
 
-        #logging.info(f"One poster parsing time in bot {bot_i}: {time.time() - start_poster_pars_time}")
-
-    time_pars_end = time.time()
     # Закрываем драйвера
     driver_2.close()
     driver_2.quit()
@@ -138,7 +126,6 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
         'times_events': times_events,
     })
 
-    time_pars_end = time.time()
     insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
 
     return inf_dict
