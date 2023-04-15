@@ -175,7 +175,7 @@ async def handler_start(message: types.Message, state: FSMContext):
     async with state.proxy() as user_request_inf:
 
         # Проверяем были ли получены deep_links на покупку билета (юзер нажал start с целью покупки)
-        try:
+        if 'urls_payments_events' in user_request_inf:
             markup = create_main_menu()
 
             # Если старт не использовался в качестве выдачи ссылки, то вылетит с этой строчки
@@ -193,7 +193,7 @@ async def handler_start(message: types.Message, state: FSMContext):
                     url_website_html = f''' <i><a href="{url_event}"><b>💸Приобретите билет по ссылке💸 </b></a></i> '''
                     await message.answer(url_website_html,  parse_mode=ParseMode.HTML, disable_web_page_preview=True) #здесь в  reference должен быть юзернейм, того кто создал ссылку
                     break
-        except KeyError:
+        else:
 
             users = get_table('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT)
 
@@ -379,11 +379,12 @@ async def event_callback(callback: types.CallbackQuery, state: FSMContext):
 
     # Когда он перед блоком календаря, то календарь не исполняется
     async with state.proxy() as user_request_inf:
-        user_request_inf['urls_payments_events'] = urls_payments_events
+        if 'urls_payments_events' in user_request_inf:
+            user_request_inf['urls_payments_events'] = urls_payments_events
 
-        (_, action, year, month, day) = utils.separate_callback_data(callback.data)
-        curr_date = datetime(int(year), int(month), int(day))
-        user_request_inf['date'] = str(curr_date)[:10]
+            (_, action, year, month, day) = utils.separate_callback_data(callback.data)
+            curr_date = datetime(int(year), int(month), int(day))
+            user_request_inf['date'] = str(curr_date)[:10]
 
 
 # Функция отправки медиагрупп юзеру
@@ -408,19 +409,26 @@ async def post_media_groups(callback,
         # Пока просто костыльно шлём нахер такую дурь
         if (url_website == 'None') or (name_event == 'None'):
             continue
-        elif url_photo == 'None':
+        # Есликривая ссылка на оплату, то тоже шлём нахер
+        elif url_website == 'Bad':
+            continue
+        # Если НЕТ фото или ссылка на него КРИВАЯ, то добавляем в очередь постинга БЕЗ изображения
+        elif (url_photo == 'None') or (url_photo == 'Bad'):
             names_events_no_img.append(name_event)
             times_events_no_img.append(time_event)
-
             start_link = await get_start_link(str(url_website)[-20:], encode=True)
             urls_payments_events_no_img.append(start_link)
+        # Если же ркивоты не обнаружено, то добавляем событие в медиагруппу
         else:
             # Получаем Deep_link ссылку на вход в бота ИЗ части ссылки на событие
             start_link = await get_start_link(str(url_website)[-20:], encode=True)
             url_website_html = f''' <i><a href="{start_link}"><b>💸КУПИТЬ БИЛЕТ💸\n{name_event} </b></a></i> '''
 
+            # Добаляем событие в медиа группу
             media.attach_photo(url_photo, url_website_html, parse_mode=ParseMode.HTML)
             media_count += 1
+
+            # Если событий в медиагруппе набирается 10, то отправляем её (ограничение API телгерамма)
             if media_count == 10:
                 await bot.send_media_group(callback.from_user.id, media=media)
                 media = types.MediaGroup()
@@ -485,7 +493,7 @@ async def inline_calendar_handler(callback):
                                                              urls_payments_events,
                                                              times_events,))
                 status = await task
-
+                return urls_payments_events
             else:
                 await bot.send_message(chat_id=callback.from_user.id,
                                        text='На данную дату нет мероприятий, попробуйте другую.')
@@ -494,7 +502,7 @@ async def inline_calendar_handler(callback):
         finally:
             pass
 
-    return urls_payments_events
+
 
 logging.warning(f"Finish config handlers and functions")
 

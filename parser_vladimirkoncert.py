@@ -2,6 +2,7 @@
 # Подключаем потоки
 from threading import Thread
 
+import requests
 from dotenv import load_dotenv, find_dotenv
 import os
 import time
@@ -63,12 +64,32 @@ def get_names_dates_main_page(driver, fullXpath):
 def get_inf_one_event_dict(soup_obj, base_site_path):
     inf_dict = {}
 
-    # Ищем требуемые элементы на странице
+    # Париснг ссылки постера события
     try:
         prod_img = soup_obj.find_all('img', class_='show-image')[0]['src']
-        inf_dict['img'] = base_site_path + prod_img
+        url_photo = base_site_path + prod_img
+        inf_dict['img'] = url_photo
+
+        # Проверяем полученную ссылку на палёность
+        if requests.head(url_photo).status_code != 200:
+            inf_dict['img'] = 'Bad'
     except:
         inf_dict['img'] = 'None'
+
+    # Париснг ссылки на покупку билета
+    try:
+        prod_payment_link = soup_obj.find_all('a', class_='btn-zakaz')[0]['href']
+        url_payment_link = base_site_path + prod_payment_link
+        inf_dict['payment_link'] = url_payment_link
+
+        # Проверяем полученную ссылку на палёность
+        if requests.head(url_payment_link).status_code != 200:
+            inf_dict['payment_link'] = 'Bad'
+    except:
+        inf_dict['payment_link'] = 'None'
+
+
+
     try:
         prod_name = soup_obj.find_all('div', class_='header-cart')[0].text
         inf_dict['name'] = prod_name.replace("\n", "")
@@ -97,11 +118,7 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
         inf_dict['description'] = soup_obj.find_all('div', class_='decription-cart')[0].text
     except:
         inf_dict['description'] = 'None'
-    try:
-        prod_payment_link = soup_obj.find_all('a', class_='btn-zakaz')[0]['href']
-        inf_dict['payment_link'] = base_site_path + prod_payment_link
-    except:
-        inf_dict['payment_link'] = 'None'
+
 
     return inf_dict
 

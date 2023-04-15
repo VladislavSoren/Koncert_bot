@@ -74,27 +74,27 @@ while True:
     logging.info(f"expected events size after parsing - {table_size_expected_after_pars}")
 
     logging.info(f"Parsing time vladimirkoncert : {time.time() - global_parsing_time}")
-    time.sleep(10)
+    time.sleep(3600)
     # //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
     # ////////////// Раздел парсинга bar_zeh ////////////////
-    website_all_events = 'https://xn----7sbcs7c6af.xn--p1ai/'
-    base_site_path = 'https://xn----7sbcs7c6af.xn--p1ai/'
-    target_table_in_DB = 'events_bar_zeh'
-
-    # Получаем размеры таблиц до порсинга
-    table_size_before_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
-
-    # Парсим события
-    logging.info(f"Start parsing events_bar_zeh")
-    global_parsing_time = time.time()
-    inf_dict = parser_bar_zeh.get_inf_all_events(website_all_events, target_table_in_DB)
-
-    # Логгируем информцаию об expected_events
-    table_size_after_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
-    logging.info(f"events_bar_zeh size before parsing - {table_size_before_pars}")
-    logging.info(f"events_bar_zeh size after parsing - {table_size_after_pars}")
-
-    logging.info(f"Parsing time events_bar_zeh : {time.time() - global_parsing_time}")
-    time.sleep(10)
+    # website_all_events = 'https://xn----7sbcs7c6af.xn--p1ai/'
+    # base_site_path = 'https://xn----7sbcs7c6af.xn--p1ai/'
+    # target_table_in_DB = 'events_bar_zeh'
+    #
+    # # Получаем размеры таблиц до порсинга
+    # table_size_before_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    #
+    # # Парсим события
+    # logging.info(f"Start parsing events_bar_zeh")
+    # global_parsing_time = time.time()
+    # inf_dict = parser_bar_zeh.get_inf_all_events(website_all_events, target_table_in_DB)
+    #
+    # # Логгируем информцаию об expected_events
+    # table_size_after_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    # logging.info(f"events_bar_zeh size before parsing - {table_size_before_pars}")
+    # logging.info(f"events_bar_zeh size after parsing - {table_size_after_pars}")
+    #
+    # logging.info(f"Parsing time events_bar_zeh : {time.time() - global_parsing_time}")
+    # time.sleep(10)
