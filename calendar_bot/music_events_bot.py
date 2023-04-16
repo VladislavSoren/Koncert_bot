@@ -171,6 +171,7 @@ async def handler_start(message: types.Message, state: FSMContext):
 
     # Получаем ID юзера
     user_id = message.from_user.id
+    username = message.from_user.username
 
     async with state.proxy() as user_request_inf:
 
@@ -192,6 +193,7 @@ async def handler_start(message: types.Message, state: FSMContext):
                 if reference in url_event:
                     url_website_html = f''' <i><a href="{url_event}"><b>💸Приобретите билет по ссылке💸 </b></a></i> '''
                     await message.answer(url_website_html,  parse_mode=ParseMode.HTML, disable_web_page_preview=True) #здесь в  reference должен быть юзернейм, того кто создал ссылку
+                    logging.info(f'Pay link sent to {username}(user_id) on {url_event}')
                     break
         else:
 
@@ -280,6 +282,7 @@ async def get_expected_events(message, state: FSMContext):
 
     async with state.proxy() as user_request_inf:
         user_request_inf['urls_payments_events'] = urls_payments_events
+        pass
 
 
 # Функция получения афиши
@@ -379,12 +382,12 @@ async def event_callback(callback: types.CallbackQuery, state: FSMContext):
 
     # Когда он перед блоком календаря, то календарь не исполняется
     async with state.proxy() as user_request_inf:
-        if 'urls_payments_events' in user_request_inf:
-            user_request_inf['urls_payments_events'] = urls_payments_events
+        user_request_inf['urls_payments_events'] = urls_payments_events
 
-            (_, action, year, month, day) = utils.separate_callback_data(callback.data)
-            curr_date = datetime(int(year), int(month), int(day))
-            user_request_inf['date'] = str(curr_date)[:10]
+        (_, action, year, month, day) = utils.separate_callback_data(callback.data)
+        curr_date = datetime(int(year), int(month), int(day))
+        user_request_inf['date'] = str(curr_date)[:10]
+        pass
 
 
 # Функция отправки медиагрупп юзеру

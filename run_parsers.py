@@ -69,9 +69,9 @@ while True:
     inf_dict = parser_vladimirkoncert.get_inf_all_events(website_all_events, base_site_path, target_table_in_DB)
 
     # Логгируем информцаию об expected_events
-    table_size_expected_after_pars = get_table_size('koncert_bot', 'expected_events_vladimir', USER, PASSWORD, HOST, PORT)
-    logging.info(f"expected events size before parsing - {table_size_expected_before_pars}")
-    logging.info(f"expected events size after parsing - {table_size_expected_after_pars}")
+    table_size_after_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    logging.info(f"events size before parsing - {table_size_before_pars}")
+    logging.info(f"events size after parsing - {table_size_after_pars}")
 
     logging.info(f"Parsing time vladimirkoncert : {time.time() - global_parsing_time}")
     time.sleep(3600)
