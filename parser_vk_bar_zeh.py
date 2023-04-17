@@ -1,21 +1,37 @@
 from time import strftime, localtime
 import os
 from dotenv import load_dotenv, find_dotenv
-
 import vk_api
 import re
-
 import datetime
-
 import warnings
+
 warnings.filterwarnings('ignore')
+
+
+
+# Функция получения хэштэга из текста поста
+def give_hashtag_if_exist(post_text):
+    hashtags_list = ['#концерт', '#вечеринка', '#неформат']
+
+    # Перебор ВСЕХ хештегов из листа хештегов
+    for hashtag in hashtags_list:
+
+        # Если хештег есть в тексте к посту
+        if hashtag in post_text:
+            # Возвращаем этот хештег
+            return hashtag
+
+    # Хештеги не найдены
+    return None
+
 
 
 # Функция получения глобальных данных по посту
 def get_global_post_inf(post):
     geo_here = False
 
-    # ......Глобальные данные (всего поста)......
+    # Глобальные данные (всего поста)
     if 'geo' in post.keys():
         geo_here = True
         geo_data = post['geo']
@@ -24,14 +40,20 @@ def get_global_post_inf(post):
         geo_country = geo_data['place']['country']
         geo_city = geo_data['place']['city']
 
+    # Разрываем пост и достаем оттуда структуры ЛАЙКИ, РЕПОСТЫ и ТЕКСТ
     likes_data = post['likes']
+    reposts_data = post['reposts']
+    text_data = post['text']
+
+    # Из структуры ЛАЙКОВ достаем их КОЛИЧЕСТВО и user_likes (ХЗ ЧТО ЭТО ТАКОЕ!!!)
     likes_count = likes_data['count']
     likes_user_likes = likes_data['user_likes']
 
-    reposts_data = post['reposts']
+    # Из структуры РЕПОСТЫ достаем счетчик РЕПОСТОВ и user_reposted (ХЗ ЧТО ЭТО ТАКОЕ!!!)
     reposts_count = reposts_data['count']
     reposts_user_reposted = reposts_data['user_reposted']
 
+    # Просмотры поста
     if 'views' in post:
         views_data = post['views']
         views_count = views_data['count']
@@ -39,16 +61,15 @@ def get_global_post_inf(post):
         views_data = 0
         views_count = 0
 
-    text_data = post['text']
-
+    # Геопозиция
     if geo_here:
         all_global_inf = [geo_here, geo_coordinates, geo_title, geo_country, geo_city, likes_count, likes_user_likes,
                           reposts_count, views_count, text_data]
     else:
         all_global_inf = [geo_here, likes_count, likes_user_likes,
                           reposts_count, views_count, text_data]
-
     return all_global_inf
+
 
 
 # Функция получения словаря типа {content_type : content}
@@ -84,10 +105,6 @@ def get_attachments_dict(post_attachments):
             attachments_dict[f'link_description_{index}'] = post_attachment_link['description']
             attachments_dict[f'link_url_{index}'] = post_attachment_link['url']
 
-
-        # https://vk.com/public218902339?z=album161830022_291415214
-        # https://vk.com/4brewers?z=album-44874682_286435025
-
         # Блок парсинга альбома
         if post_attachment['type'] == 'album':
             post_attachment_album = post_attachment['album']
@@ -99,7 +116,6 @@ def get_attachments_dict(post_attachments):
                     attachments_dict[f'album_url_{index}'] = size_dict['url']
                     break
             pass
-
 
         # Блок парсинга документа
         if post_attachment['type'] == 'doc':
@@ -120,25 +136,26 @@ def get_attachments_dict(post_attachments):
 
     return attachments_dict
 
+
+
 def get_posts_inf(POSTS_COUNT=5):
+
+    posts_info_list = []
+
     # Конфиденциальные данные
     load_dotenv(find_dotenv()) # погрузка .env
     API_TOKEN = os.getenv('VK_TOKEN')
-
-
-
-    # ID_VK_MY = 161830022
     ID_VK_MY_GROUP = -218902339
 
     # создание сессии
     vk_session = vk_api.VkApi(token=API_TOKEN)
     api = vk_session.get_api()
 
+    # Получаем ПОСТЫ с инфой по API
     posts_list = api.wall.get(owner_id=ID_VK_MY_GROUP, count=POSTS_COUNT)
     posts_list = posts_list['items']
 
-    posts_info_list = []
-
+    # Перебор постов
     for post in posts_list:
 
         # Если это пересланный пост
@@ -150,62 +167,52 @@ def get_posts_inf(POSTS_COUNT=5):
             attachments_dict = get_attachments_dict(post_attachments)
 
             all_global_inf = get_global_post_inf(post)
-            # attachments_dict['global_text'] = all_global_inf[-1]
             attachments_dict['global_text'] = all_global_inf[-1] = post['copy_history'][0]['text']
 
         # Если это собственный пост группы
         else:
-
+            # Разрываем attachments и получаем словарь
             post_attachments = post['attachments']
             attachments_dict = get_attachments_dict(post_attachments)
 
+            # Берем текстовое описание к посту и кладем в словарь
             all_global_inf = get_global_post_inf(post)
             attachments_dict['global_text'] = all_global_inf[-1]
 
-
-            # Функция получения хэштэга из текста поста
-            def give_hashtag_if_exist(post_text):
-                hashtags_list = ['#концерт', '#вечеринка', '#неформат']
-
-                for hashtag in hashtags_list:
-                    if hashtag in post_text:
-                        return hashtag
-                return None
-
+            # Получение хештега из текста поста
             hashtag = give_hashtag_if_exist(attachments_dict['global_text'])
 
-
+            # Получаем ГОД мероприятия
             year = strftime('%Y', localtime(posts_list[0]['date']))
-            attachments_dict['year'] = year
 
+            # Получаем ГОД МЕСЯЦ ДЕНЬ мероприятия
             pattern = r'\d{2}\.\d{2}'
             date_day_mon = re.findall(pattern, attachments_dict['global_text'])[0]
             date_day_mon_year = f'{date_day_mon}.{year}'
             dates_year_mon_day = str(datetime.datetime.strptime(date_day_mon_year, '%d.%m.%Y').date())
-            attachments_dict['dates_year_mon_day'] = dates_year_mon_day
 
+            # Получаем ВРЕМЯ мероприятия
             pattern = r'\d{2}\:\d{2}'
             times_events = re.findall(pattern, attachments_dict['global_text'])[0]
-            attachments_dict['times_events'] = times_events
 
+            # Получаем НАЗВАНИЕ мероприятия
             names = attachments_dict['global_text'].split(times_events)[1].split('\n')[0].strip()
+
+            # Складываем ДАННЫЕ о мероприятии в словарь
+            attachments_dict['year'] = year
+            attachments_dict['dates_year_mon_day'] = dates_year_mon_day
+            attachments_dict['times_events'] = times_events
             attachments_dict['names'] = names
-
             attachments_dict['places'] = 'КБ ЦЕХ'
-
             attachments_dict['descriptions'] = attachments_dict['global_text']
-
             attachments_dict['urls_images'] = attachments_dict['photo_url_0']
-
             attachments_dict['urls_payments'] = attachments_dict['global_text'].split('Билеты по ссылке:')[1].strip()
-
             attachments_dict['indexes_events_on_site'] = posts_list[0]['id']
-
-    # '%Y-%m-%d'
 
         posts_info_list.append(attachments_dict)
 
     return posts_info_list
+
 
 
 get_posts_inf(POSTS_COUNT=1)
