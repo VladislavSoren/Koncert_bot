@@ -1,13 +1,23 @@
 from time import strftime, localtime
 import os
+
+import pandas as pd
 from dotenv import load_dotenv, find_dotenv
 import vk_api
 import re
 import datetime
 import warnings
+from calendar_bot.DB_functions import get_table, create_table
 
 warnings.filterwarnings('ignore')
 
+
+# Конфиденциальные данные
+load_dotenv(find_dotenv()) # погрузка .env
+USER = os.getenv('USER')
+PASSWORD = os.getenv('PASSWORD')
+HOST = os.getenv('HOST')
+PORT = os.getenv('PORT')
 
 
 # Функция получения хэштэга из текста поста
@@ -138,9 +148,10 @@ def get_attachments_dict(post_attachments):
 
 
 
-def get_posts_inf(POSTS_COUNT=5):
+def get_posts_inf(POSTS_COUNT):
 
     posts_info_list = []
+    posts_info_dict = {}
 
     # Конфиденциальные данные
     load_dotenv(find_dotenv()) # погрузка .env
@@ -199,20 +210,40 @@ def get_posts_inf(POSTS_COUNT=5):
             names = attachments_dict['global_text'].split(times_events)[1].split('\n')[0].strip()
 
             # Складываем ДАННЫЕ о мероприятии в словарь
-            attachments_dict['year'] = year
-            attachments_dict['dates_year_mon_day'] = dates_year_mon_day
-            attachments_dict['times_events'] = times_events
-            attachments_dict['names'] = names
-            attachments_dict['places'] = 'КБ ЦЕХ'
-            attachments_dict['descriptions'] = attachments_dict['global_text']
-            attachments_dict['urls_images'] = attachments_dict['photo_url_0']
-            attachments_dict['urls_payments'] = attachments_dict['global_text'].split('Билеты по ссылке:')[1].strip()
-            attachments_dict['indexes_events_on_site'] = posts_list[0]['id']
+            posts_info_dict['year'] = year
+            posts_info_dict['dates_year_mon_day'] = dates_year_mon_day
+            posts_info_dict['times_events'] = times_events
+            posts_info_dict['names'] = names
+            posts_info_dict['places'] = 'КБ ЦЕХ'
+            posts_info_dict['descriptions'] = attachments_dict['global_text']
+            posts_info_dict['urls_images'] = attachments_dict['photo_url_0']
+            posts_info_dict['urls_payments'] = attachments_dict['global_text'].split('Билеты по ссылке:')[1].strip()
+            posts_info_dict['indexes_events_on_site'] = posts_list[0]['id']
 
-        posts_info_list.append(attachments_dict)
+        posts_info_list.append(posts_info_dict)
+        posts_info_dict = {}
+
+    # Формируем DataFrame
+    events_inf_table = pd.DataFrame(data={
+        'year' : [posts_info_list[0]['year']],
+        'dates_year_mon_day': [posts_info_list[0]['dates_year_mon_day']],
+        'names': [posts_info_list[0]['names']],
+        'places': [posts_info_list[0]['places']],
+        'descriptions': [posts_info_list[0]['descriptions']],
+        'urls_images': [posts_info_list[0]['urls_images']],
+        'urls_payments': [posts_info_list[0]['urls_payments']],
+        'indexes_events_on_site': [posts_info_list[0]['indexes_events_on_site']],
+        'times_events': [posts_info_list[0]['times_events']],
+    })
+
+
+    # Кладем в DB
+    # target_table_in_DB = 'events_vk_bar_zeh'
+    # create_table('koncert_bot', target_table_in_DB, events_inf_table, USER, PASSWORD, HOST, PORT)
+    # t1 = get_table('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
+
 
     return posts_info_list
 
 
-
-get_posts_inf(POSTS_COUNT=1)
+get_posts_inf(POSTS_COUNT=2)
