@@ -316,7 +316,7 @@ def get_dates_with_events(name_BD, name_table, user, password, host, port, col_n
 def get_row_by_name_and_date(name_BD, name_table, user, password, host, port, cols, name, date_day_mon):
 
     con = create_connection(name_BD, user, password, host, port)
-    sql = f'''  SELECT names, urls_images, urls_payments, dates_day_mon, times_events 
+    sql = f'''  SELECT {cols} 
                 FROM {name_table} 
                 WHERE "names"='{name}' AND "dates_day_mon"='{date_day_mon}';''' # чем заполнять пустые значения?
 
@@ -334,6 +334,20 @@ def get_platform(name_BD, name_table, user, password, host, port, user_id):
 
     con = create_connection(name_BD, user, password, host, port)
     sql = f'''SELECT platform FROM {name_table} WHERE "user_id"={user_id};''' # чем заполнять пустые значения?
+
+    with closing(con) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(sql)
+            # фиксируем изменеия *ВАЖНО!
+            for row in cursor:
+                return row[0]
+
+
+# Функция получения платформы юзера
+def get_user_username(name_BD, name_table, user, password, host, port, user_id):
+
+    con = create_connection(name_BD, user, password, host, port)
+    sql = f'''SELECT username FROM {name_table} WHERE "user_id"={user_id};''' # чем заполнять пустые значения?
 
     with closing(con) as conn:
         with conn.cursor() as cursor:

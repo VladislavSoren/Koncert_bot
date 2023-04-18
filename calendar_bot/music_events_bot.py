@@ -99,11 +99,12 @@ def get_names_imgs_pays_lists(table_name):
     urls_payments_events = []
     dates_day_mon = []
     times_events = []
+    dates_year_mon_day = []
 
     df_events = get_table('koncert_bot', table_name, USER, PASSWORD, HOST, PORT)
 
     for name, date_day_mon in zip(df_events['names'].values, df_events['dates_day_mon'].values):
-        cols = 'names, urls_images, urls_payments, dates_day_mon, times_events'
+        cols = 'names, urls_images, urls_payments, dates_day_mon, times_events, dates_year_mon_day'
         name_img_pay = get_row_by_name_and_date('koncert_bot', 'events_vladimir', USER, PASSWORD, HOST, PORT, cols,  name, date_day_mon)
         if name_img_pay != None:
             names_events.append(name_img_pay[0])
@@ -111,8 +112,9 @@ def get_names_imgs_pays_lists(table_name):
             urls_payments_events.append(name_img_pay[2])
             dates_day_mon.append(name_img_pay[3])
             times_events.append(name_img_pay[4])
+            dates_year_mon_day.append(name_img_pay[5])
 
-    return names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events
+    return names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events, dates_year_mon_day
 
 
 def get_user_inf(message):
@@ -171,38 +173,55 @@ async def handler_start(message: types.Message, state: FSMContext):
 
     # Получаем ID юзера
     user_id = message.from_user.id
-    username = message.from_user.username
 
     async with state.proxy() as user_request_inf:
 
         # Проверяем были ли получены deep_links на покупку билета (юзер нажал start с целью покупки)
         if 'urls_payments_events' in user_request_inf:
             markup = create_main_menu()
+            # проверяем нажата ли ссылка юзером
+            if message.get_args() != '':
+                # Собираем информацию о юзере
+                urls_payments_events = user_request_inf['urls_payments_events']
+                names_events = user_request_inf['names_events']
+                dates_year_mon_day = user_request_inf['dates_year_mon_day']
+                username = get_user_username('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
 
-            # Если старт не использовался в качестве выдачи ссылки, то вылетит с этой строчки
-            urls_payments_events = user_request_inf['urls_payments_events']
+                # Получаем платформу, если режим 'Ожидаемые', то ставим vladimirkoncert
+                current_state = await state.get_state()
+                if current_state != 'Program_State:expected_mode':
+                    platform = get_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
+                else:
+                    platform = 'vladimirkoncert'
 
-            # Получаем значение стартовой реферальной ссылки на диалог юзера с ботом
-            args = message.get_args()
+                # Получаем значение стартовой реферальной ссылки на диалог юзера с ботом
+                args = message.get_args()
 
-            await bot.send_message(message.chat.id, 'Нажмите на ссылку ⤵️', reply_markup=markup)
-            # Декодируем часть ссылки на концерт и ищем соответствие в базе
-            reference = decode_payload(args)
+                await bot.send_message(message.chat.id, 'Нажмите на ссылку ⤵️', reply_markup=markup)
+                # Декодируем часть ссылки на концерт и ищем соответствие в базе
+                reference = decode_payload(args)
 
-            for url_event in urls_payments_events:
-                if reference in url_event:
-                    url_website_html = f''' <i><a href="{url_event}"><b>💸Приобретите билет по ссылке💸 </b></a></i> '''
-                    await message.answer(url_website_html,  parse_mode=ParseMode.HTML, disable_web_page_preview=True) #здесь в  reference должен быть юзернейм, того кто создал ссылку
-                    logging.info(f'Pay link sent to {username}(user_id) on {url_event}')
-                    break
+                for url_event, name_event, date_year_mon_day in zip(urls_payments_events, names_events, dates_year_mon_day):
+                    if reference in url_event:
+                        url_website_html = f''' <i><a href="{url_event}"><b>💸Приобретите билет по ссылке💸 </b></a></i> '''
+                        await message.answer(url_website_html,  parse_mode=ParseMode.HTML, disable_web_page_preview=True) #здесь в  reference должен быть юзернейм, того кто создал ссылку
+                        logging.info(f'Pay link sent to {username}({user_id}) on {url_event}')
+
+                        action_time = str(datetime.now().replace(second=0, microsecond=0))
+                        # Заносим действие юзера в БД
+                        new_row = [user_id, username, name_event, date_year_mon_day, action_time, platform]
+                        insert_row('koncert_bot', 'users_actions', USER, PASSWORD, HOST, PORT, new_row)
+                        break
+            else:
+                await bot.send_message(message.chat.id, 'Бот перезапущен ✅',)
         else:
-
+            # Получаем таблицу юзеров
             users = get_table('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT)
 
             # Если юзер зареган, то в основное меню, иначе заносим его в бд
             if user_id in users['user_id'].values:
                 markup = create_main_menu()
-                await bot.send_message(message.chat.id, 'Жду дальнейших указаний', reply_markup=markup)
+                await bot.send_message(message.chat.id, 'Жду дальнейших указаний 🤖', reply_markup=markup)
             else:
                 # Заносим юзера в БД
                 new_row = get_user_inf(message)
@@ -227,7 +246,7 @@ async def update_user_town(message, state: FSMContext):
                            text=f'''Выбранный вами город "{message.text}"''')
 
     markup = create_main_menu()
-    await bot.send_message(message.chat.id, 'Выбирайте что душе угодно', reply_markup=markup)
+    await bot.send_message(message.chat.id, 'Выбирайте что душе угодно 🙌', reply_markup=markup)
 
     async with state.proxy() as user_request_inf:
         user_request_inf['town'] = message.text
@@ -249,10 +268,10 @@ async def update_platform(message, state: FSMContext):
     new_platform = message.text
 
     await bot.send_message(chat_id=message.chat.id,
-                           text=f'''Выбранная вами платформа "{new_platform}"''')
+                           text=f'''Выбранная вами платформа "{new_platform}"📌''')
 
     markup = create_main_menu()
-    await bot.send_message(message.chat.id, 'Выбирайте что душе угодно', reply_markup=markup)
+    await bot.send_message(message.chat.id, 'Выбирайте что душе угодно 🙌', reply_markup=markup)
 
     if new_platform == "Владимир Концерт":
         update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'vladimirkoncert')
@@ -270,7 +289,7 @@ async def get_expected_events(message, state: FSMContext):
     task = asyncio.create_task(stop_states_and_set(state, 'expected_mode'))
     status = await task
 
-    names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events = get_names_imgs_pays_lists(expected_events)
+    names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events, dates_year_mon_day = get_names_imgs_pays_lists(expected_events)
 
     # Отправляем медиагруппы
     task = asyncio.create_task(post_media_groups(message,
@@ -282,6 +301,8 @@ async def get_expected_events(message, state: FSMContext):
 
     async with state.proxy() as user_request_inf:
         user_request_inf['urls_payments_events'] = urls_payments_events
+        user_request_inf['names_events'] = names_events
+        user_request_inf['dates_year_mon_day'] = dates_year_mon_day
         pass
 
 
@@ -294,7 +315,7 @@ async def get_afish_events(message, state: FSMContext):
     task = asyncio.create_task(stop_states_and_set(state, 'afish_mode'))
     status = await task
 
-    names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events = get_names_imgs_pays_lists(afish_events)
+    names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events, dates_year_mon_day = get_names_imgs_pays_lists(afish_events)
 
     # Отправляем медиагруппы
     task = asyncio.create_task(post_media_groups(message,
@@ -306,6 +327,8 @@ async def get_afish_events(message, state: FSMContext):
 
     async with state.proxy() as user_request_inf:
         user_request_inf['urls_payments_events'] = urls_payments_events
+        user_request_inf['names_events'] = names_events
+        user_request_inf['dates_year_mon_day'] = dates_year_mon_day
 
 
 # Функция получения календаря
@@ -375,7 +398,7 @@ async def event_callback(callback: types.CallbackQuery, state: FSMContext):
     # Если нулевой элемент 'CALENDAR'
     if kind == messages.CALENDAR_CALLBACK:
         task = asyncio.create_task(inline_calendar_handler(callback))
-        urls_payments_events = await task
+        urls_payments_events, names_events, dates_year_mon_day = await task
     else:
         await bot.send_message(chat_id=callback.from_user.id,
                                text=callback.data)
@@ -383,6 +406,8 @@ async def event_callback(callback: types.CallbackQuery, state: FSMContext):
     # Когда он перед блоком календаря, то календарь не исполняется
     async with state.proxy() as user_request_inf:
         user_request_inf['urls_payments_events'] = urls_payments_events
+        user_request_inf['names_events'] = names_events
+        user_request_inf['dates_year_mon_day'] = dates_year_mon_day
 
         (_, action, year, month, day) = utils.separate_callback_data(callback.data)
         curr_date = datetime(int(year), int(month), int(day))
@@ -440,7 +465,7 @@ async def post_media_groups(callback,
     if len(media.media) != 0:
         await bot.send_media_group(callback.from_user.id, media=media)
     await bot.send_message(chat_id=callback.from_user.id,
-                           text='Для приобретения билета выберите постер и нажмите на ссылку "Купить билет", затем СТАРТ')
+                           text='Для приобретения билета выберите постер и нажмите на ссылку "Купить билет"🎫')
 
     # Формируем сообщения для событий без постеров
     text_inf = ''
@@ -479,7 +504,7 @@ async def inline_calendar_handler(callback):
                         text=messages.calendar_response_message % (date.strftime("%d/%m/%Y")))
         date = str(date)[:10]
         try:
-            cols = 'names, urls_images, urls_payments, times_events'
+            cols = 'names, urls_images, urls_payments, times_events, dates_year_mon_day'
             df_events_by_date = get_rows_by_date('koncert_bot', events_table_name, USER, PASSWORD, HOST, PORT, date, cols)
 
             # Если в базе есть информация о событиях на указанный день
@@ -488,6 +513,7 @@ async def inline_calendar_handler(callback):
                 urls_images_events = df_events_by_date['urls_images'].values
                 urls_payments_events = df_events_by_date['urls_payments'].values
                 times_events = df_events_by_date['times_events'].values
+                dates_year_mon_day = df_events_by_date['dates_year_mon_day'].values
 
                 # Отправляем медиагруппы
                 task = asyncio.create_task(post_media_groups(callback,
@@ -496,7 +522,7 @@ async def inline_calendar_handler(callback):
                                                              urls_payments_events,
                                                              times_events,))
                 status = await task
-                return urls_payments_events
+                return urls_payments_events, names_events, dates_year_mon_day
             else:
                 await bot.send_message(chat_id=callback.from_user.id,
                                        text='На данную дату нет мероприятий, попробуйте другую.')
