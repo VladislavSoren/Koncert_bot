@@ -45,6 +45,10 @@ class Program_State(StatesGroup):
     expected_mode = State()  # Режим обратной связи
     afish_mode = State()
     calendar_mode = State()
+    feedback = State()  # Режим обратной связи (общий)
+    feedback_review_mark = State() # Режим фиксации отзыва
+    feedback_mark = State()  # Режим фиксации оценки
+
 
 # Создание экземпляра бота
 bot = Bot(token=API_TOKEN)
@@ -58,12 +62,12 @@ def create_main_menu():
     item0 = types.KeyboardButton("🔄 Сменить платформу 🔄", )
     item1 = types.KeyboardButton("❤️ Самые ожидаемые концерты ❤️", )
     item3 = types.KeyboardButton("📅 Календарь 📅", )
-    # item4 = types.KeyboardButton("Перезапустить бота", )
+    item4 = types.KeyboardButton("🍪 Обратная связь 🍪", )
 
     markup.add(item0)
     markup.add(item1)
     markup.add(item3)
-    # markup.add(item4)
+    markup.add(item4)
 
     return markup
 
@@ -117,6 +121,7 @@ def get_names_imgs_pays_lists(table_name):
     return names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events, dates_year_mon_day
 
 
+# Функция получения данных о юзере и их предобработка перед занесением в базу
 def get_user_inf(message):
 
     inf_list = [
@@ -129,14 +134,18 @@ def get_user_inf(message):
         'vladimirkoncert'
     ]
 
+    # Заполняем список информации о юзере, исключая None и очищая строки от мусора
     inf_list_without_None = []
-
-    for inf_obj in  inf_list:
+    for inf_obj in inf_list:
         if inf_obj != None:
+            # Если параметр имеет строковый тип, избавляемся от мусора, чтобы всё легло в базу
+            if type(inf_obj) == str:
+                inf_obj = re.sub(r'[^!?,._:\w\- ]+', '', inf_obj)
+                if inf_obj == '':
+                    inf_obj = 'dirty_nick'
             inf_list_without_None.append(inf_obj)
         else:
             inf_list_without_None.append('None')
-
     return inf_list_without_None
 
 
@@ -163,6 +172,12 @@ async def stop_states_and_set(state: FSMContext, name_state_to_set='No'):
         await Program_State.afish_mode.set()
     if name_state_to_set == 'calendar_mode':
         await Program_State.calendar_mode.set()
+    if name_state_to_set == 'feedback':
+        await Program_State.feedback.set()
+    if name_state_to_set == 'feedback_review_mark':
+        await Program_State.feedback_review_mark.set()
+    if name_state_to_set == 'feedback_mark':
+        await Program_State.feedback_mark.set()
 
     return 'Ready'
 
@@ -176,7 +191,7 @@ async def handler_start(message: types.Message, state: FSMContext):
 
     async with state.proxy() as user_request_inf:
 
-        # Проверяем были ли получены deep_links на покупку билета (юзер нажал start с целью покупки)
+        # Проверяем были ли получены deep_links на покупкуuser_request_inf = {FSMContextProxy: 4} <aiogram.dispatcher.storage.FSMContextProxy object at 0x7f0a70345240> билета (юзер нажал start с целью покупки)
         if 'urls_payments_events' in user_request_inf:
             markup = create_main_menu()
             # проверяем нажата ли ссылка юзером
@@ -212,6 +227,7 @@ async def handler_start(message: types.Message, state: FSMContext):
                         new_row = [user_id, username, name_event, date_year_mon_day, action_time, platform]
                         insert_row('koncert_bot', 'users_actions', USER, PASSWORD, HOST, PORT, new_row)
                         break
+                pass
             else:
                 await bot.send_message(message.chat.id, 'Бот перезапущен ✅',)
         else:
@@ -250,6 +266,114 @@ async def update_user_town(message, state: FSMContext):
 
     async with state.proxy() as user_request_inf:
         user_request_inf['town'] = message.text
+
+
+# Хэндлер вывода режимов ОС
+@dp.message_handler(lambda message: message.text == "🍪 Обратная связь 🍪", state='*')
+async def feedback_branches(message, state: FSMContext):
+
+    # Сбрасываем предыдущее состояние и устанавливаем expected_mode
+    task = asyncio.create_task(stop_states_and_set(state, 'feedback'))
+    status = await task
+
+    # Отображаем виджеты
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    item1 = types.KeyboardButton("✏️Оставить отзыв и 📍Поставить оценку")
+    item2 = types.KeyboardButton("📍Поставить оценку")
+    markup.add(item1)
+    markup.add(item2)
+
+    await bot.send_message(message.chat.id, 'Выберите один из вариантов', reply_markup=markup)
+
+
+# Хэндлер установки выбранного режима ОС
+@dp.message_handler(lambda message: (message.text == "✏️Оставить отзыв и 📍Поставить оценку") or (message.text == "📍Поставить оценку"),
+                    state=Program_State.feedback)
+async def feedback_branches(message, state: FSMContext):
+
+    feedback_type = message.text
+
+    async with state.proxy() as user_feedback_dict:
+
+        # Устанавливаем нужный режим ОС (*заполняем review для режима feedback_mark)
+        if feedback_type == "✏️Оставить отзыв и 📍Поставить оценку":
+            await bot.send_message(message.chat.id, 'Напишите отзыв!')
+            await Program_State.feedback_review_mark.set()
+
+        elif feedback_type == "📍Поставить оценку":
+
+            user_feedback_dict['review'] = 'Empty'
+
+            button1 = types.KeyboardButton('1')
+            button2 = types.KeyboardButton('2')
+            button3 = types.KeyboardButton('3')
+            button4 = types.KeyboardButton('4')
+            button5 = types.KeyboardButton('5')
+
+            markup = types.ReplyKeyboardMarkup(resize_keyboard=True).row(button1, button2, button3, button4,
+                                                                         button5)
+            await bot.send_message(message.chat.id, 'Выберите оценку от 1 до 5', reply_markup=markup)
+            await Program_State.feedback_mark.set()
+
+
+# Хэндлер регистрации отзыва и вывод кнопок для выбора оценки
+@dp.message_handler(state=Program_State.feedback_review_mark)
+async def review_reg(message: types.Message, state: FSMContext):
+
+    review_from_user = message.text
+    review_from_user = review_from_user.strip()
+
+    async with state.proxy() as user_feedback_dict:
+        user_feedback_dict['review'] = review_from_user
+
+    button1 = types.KeyboardButton('1')
+    button2 = types.KeyboardButton('2')
+    button3 = types.KeyboardButton('3')
+    button4 = types.KeyboardButton('4')
+    button5 = types.KeyboardButton('5')
+
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True).row(button1, button2, button3, button4, button5)
+
+    await bot.send_message(message.chat.id, 'Выберите оценку от 1 до 5', reply_markup=markup)
+
+    # Устанавливаем режим регистрации оценки
+    await Program_State.feedback_mark.set()
+
+
+# Функция занесения собранной ОС в БД
+@dp.message_handler(state=Program_State.feedback_mark)
+async def mark_reg_and_fill_db(message: types.Message, state: FSMContext):
+
+    mark = message.text
+    mark = mark.strip()
+
+    await bot.send_message(message.chat.id, mark)
+
+    async with state.proxy() as user_feedback_dict:
+        user_id = str(message.from_user.id)
+        review = user_feedback_dict['review']
+        rating = mark
+        feedback_time = str(message.date)
+
+        try:
+            feedbacks = pd.DataFrame(data=None, columns=['user_id',
+                                                         'review',
+                                                         'rating',
+                                                         'feedback_time',])
+
+            create_table('koncert_bot', 'feedbacks_bot', feedbacks, USER, PASSWORD, HOST, PORT)
+        except:
+            pass
+
+        new_review_row = (user_id, review, rating, feedback_time)
+        insert_row('koncert_bot', 'feedbacks_bot', USER, PASSWORD, HOST, PORT, new_review_row)
+
+        # Збрасывает все состояния
+        await state.reset_state()
+        await state.finish()
+
+        markup = create_main_menu()
+        await bot.send_message(message.chat.id, 'Спасибо за отзыв!', reply_markup=markup)
 
 
 # Функция изменения платформы для юзера в БД
@@ -399,20 +523,25 @@ async def event_callback(callback: types.CallbackQuery, state: FSMContext):
     if kind == messages.CALENDAR_CALLBACK:
         task = asyncio.create_task(inline_calendar_handler(callback))
         urls_payments_events, names_events, dates_year_mon_day = await task
+
+        # Если выбрана дата БЕЗ событий, то словарь сотояний НЕ заполняется
+        if urls_payments_events[0] != 'None_default':
+            async with state.proxy() as user_request_inf:
+                user_request_inf['urls_payments_events'] = urls_payments_events
+                user_request_inf['names_events'] = names_events
+                user_request_inf['dates_year_mon_day'] = dates_year_mon_day
+
+                (_, action, year, month, day) = utils.separate_callback_data(callback.data)
+                curr_date = datetime(int(year), int(month), int(day))
+                user_request_inf['date'] = str(curr_date)[:10]
+        else:
+            pass
     else:
         await bot.send_message(chat_id=callback.from_user.id,
                                text=callback.data)
 
-    # Когда он перед блоком календаря, то календарь не исполняется
-    async with state.proxy() as user_request_inf:
-        user_request_inf['urls_payments_events'] = urls_payments_events
-        user_request_inf['names_events'] = names_events
-        user_request_inf['dates_year_mon_day'] = dates_year_mon_day
 
-        (_, action, year, month, day) = utils.separate_callback_data(callback.data)
-        curr_date = datetime(int(year), int(month), int(day))
-        user_request_inf['date'] = str(curr_date)[:10]
-        pass
+
 
 
 # Функция отправки медиагрупп юзеру
@@ -491,8 +620,13 @@ async def inline_calendar_handler(callback):
     
     # Получаем информацию от юзера
     user_id = callback.from_user.id
-    
-    # Получаем таблицу событий под выбранную юзером платформу
+
+    # По умолчанию возвращаемые значения равные нампи массиву с элементом None_default
+    urls_payments_events = np.array(['None_default'])
+    names_events = np.array(['None_default'])
+    dates_year_mon_day = np.array(['None_default'])
+
+    # Получаем название таблицы событий под выбранную юзером платформу
     events_table_name = get_events_table_for_platform('users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
 
     task = asyncio.create_task(telegramcalendar.process_calendar_selection(callback, bot, events_table_name))
@@ -503,34 +637,31 @@ async def inline_calendar_handler(callback):
         await bot.send_message(chat_id=user_id,
                         text=messages.calendar_response_message % (date.strftime("%d/%m/%Y")))
         date = str(date)[:10]
-        try:
-            cols = 'names, urls_images, urls_payments, times_events, dates_year_mon_day'
-            df_events_by_date = get_rows_by_date('koncert_bot', events_table_name, USER, PASSWORD, HOST, PORT, date, cols)
 
-            # Если в базе есть информация о событиях на указанный день
-            if len(df_events_by_date) != 0:
-                names_events = df_events_by_date['names'].values
-                urls_images_events = df_events_by_date['urls_images'].values
-                urls_payments_events = df_events_by_date['urls_payments'].values
-                times_events = df_events_by_date['times_events'].values
-                dates_year_mon_day = df_events_by_date['dates_year_mon_day'].values
+        # Получаем информацию о событиях на выбранную дату
+        cols = 'names, urls_images, urls_payments, times_events, dates_year_mon_day'
+        df_events_by_date = get_rows_by_date('koncert_bot', events_table_name, USER, PASSWORD, HOST, PORT, date, cols)
 
-                # Отправляем медиагруппы
-                task = asyncio.create_task(post_media_groups(callback,
-                                                             names_events,
-                                                             urls_images_events,
-                                                             urls_payments_events,
-                                                             times_events,))
-                status = await task
-                return urls_payments_events, names_events, dates_year_mon_day
-            else:
-                await bot.send_message(chat_id=callback.from_user.id,
-                                       text='На данную дату нет мероприятий, попробуйте другую.')
-        except Exception as e:
-            logging.warning(e)
-        finally:
-            pass
+        # Если в базе есть информация о событиях на указанный день
+        if len(df_events_by_date) != 0:
+            names_events = df_events_by_date['names'].values
+            urls_images_events = df_events_by_date['urls_images'].values
+            urls_payments_events = df_events_by_date['urls_payments'].values
+            times_events = df_events_by_date['times_events'].values
+            dates_year_mon_day = df_events_by_date['dates_year_mon_day'].values
 
+            # Отправляем медиагруппы
+            task = asyncio.create_task(post_media_groups(callback,
+                                                         names_events,
+                                                         urls_images_events,
+                                                         urls_payments_events,
+                                                         times_events,))
+            status = await task
+        else:
+            await bot.send_message(chat_id=callback.from_user.id,
+                                   text='На данную дату нет мероприятий, попробуйте другую.')
+
+    return urls_payments_events, names_events, dates_year_mon_day
 
 
 logging.warning(f"Finish config handlers and functions")
