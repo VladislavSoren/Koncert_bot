@@ -225,19 +225,18 @@ def get_posts_inf(POSTS_COUNT):
 
     # Формируем DataFrame
     events_inf_table = pd.DataFrame(data={
-        'year' : [posts_info_list[0]['year']],
-        'dates_year_mon_day': [posts_info_list[0]['dates_year_mon_day']],
-        'names': [posts_info_list[0]['names']],
-        'places': [posts_info_list[0]['places']],
-        'descriptions': [posts_info_list[0]['descriptions']],
-        'urls_images': [posts_info_list[0]['urls_images']],
-        'urls_payments': [posts_info_list[0]['urls_payments']],
-        'indexes_events_on_site': [posts_info_list[0]['indexes_events_on_site']],
-        'times_events': [posts_info_list[0]['times_events']],
+        'year' : [inf_dict['year'] for inf_dict in posts_info_list],
+        'dates_year_mon_day': [inf_dict['dates_year_mon_day'] for inf_dict in posts_info_list],
+        'names': [inf_dict['names'] for inf_dict in posts_info_list],
+        'places': [inf_dict['places'] for inf_dict in posts_info_list],
+        'descriptions': [inf_dict['descriptions'] for inf_dict in posts_info_list],
+        'urls_images': [inf_dict['urls_images'] for inf_dict in posts_info_list],
+        'urls_payments': [inf_dict['urls_payments'] for inf_dict in posts_info_list],
+        'indexes_events_on_site': [inf_dict['indexes_events_on_site'] for inf_dict in posts_info_list],
+        'times_events': [inf_dict['times_events'] for inf_dict in posts_info_list],
     })
 
-
-    # Кладем в DB
+    # # Кладем в DB
     # target_table_in_DB = 'events_vk_bar_zeh'
     # create_table('koncert_bot', target_table_in_DB, events_inf_table, USER, PASSWORD, HOST, PORT)
     # t1 = get_table('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
@@ -246,4 +245,5 @@ def get_posts_inf(POSTS_COUNT):
     return posts_info_list
 
 
-get_posts_inf(POSTS_COUNT=2)
+if __name__ == '__main__':
+    get_posts_inf(POSTS_COUNT=2)
