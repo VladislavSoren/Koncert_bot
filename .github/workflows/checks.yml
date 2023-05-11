@@ -2,9 +2,9 @@ name: Code checks
 
 on:
     push:
-      branches: [ master ]
+      branches: [ master,  pytest_github_action]
     pull_request:
-      branches: [ master ]
+      branches: [ master, pytest_github_action ]
 
 jobs:
   build:
