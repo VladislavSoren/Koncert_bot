@@ -10,3 +10,4 @@ XlsxWriter==3.0.9
 openpyxl==3.1.2
 APScheduler==3.10.1
 requests==2.28.2
+flake8==6.0.0
