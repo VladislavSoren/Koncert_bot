@@ -32,7 +32,7 @@ from calendar_bot.DB_functions import get_table
     (10, 5, 2),
     (10, 5, 2),
     (10, 5, 2),
-    (10, 5, 2),
+    (10, 5, 3),
  ]
                          )
 def test_div(a, b, expected):
