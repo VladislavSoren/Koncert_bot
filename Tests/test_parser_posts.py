@@ -7,11 +7,11 @@ import parser_vk_bar_zeh
 checking_list = parser_vk_bar_zeh.get_posts_inf(2)
 
 # # Код для сохранения списка в файл через библу json
-# with open('posts_info_expected_list.txt', 'w') as filehandle:
+# with open('Tests/posts_info_expected_list.txt', 'w') as filehandle:
 #     json.dump(checking_list, filehandle)
 
 # Подгружаем заведомо верные данные постов для проверки
-with open('posts_info_expected_list.txt', 'r') as filehandle:
+with open('Tests/posts_info_expected_list.txt', 'r') as filehandle:
     expected_list = json.load(filehandle)
 
 # Формируем проверочный список кортежей для pytest
