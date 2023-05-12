@@ -6,6 +6,9 @@ on:
     pull_request:
       branches: [ master, pytest_github_action ]
 
+env:
+    VK_TOKEN: ${{ secrets.VK_TOKEN }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
