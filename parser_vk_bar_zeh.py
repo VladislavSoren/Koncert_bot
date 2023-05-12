@@ -13,11 +13,6 @@ warnings.filterwarnings('ignore')
 
 
 # Конфиденциальные данные
-load_dotenv(find_dotenv()) # погрузка .env
-USER = os.getenv('USER')
-PASSWORD = os.getenv('PASSWORD')
-HOST = os.getenv('HOST')
-PORT = os.getenv('PORT')
 
 
 # Функция получения хэштэга из текста поста
