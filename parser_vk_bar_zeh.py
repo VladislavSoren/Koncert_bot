@@ -218,25 +218,6 @@ def get_posts_inf(POSTS_COUNT):
         posts_info_list.append(posts_info_dict)
         posts_info_dict = {}
 
-    # Формируем DataFrame
-    events_inf_table = pd.DataFrame(data={
-        'year' : [inf_dict['year'] for inf_dict in posts_info_list],
-        'dates_year_mon_day': [inf_dict['dates_year_mon_day'] for inf_dict in posts_info_list],
-        'names': [inf_dict['names'] for inf_dict in posts_info_list],
-        'places': [inf_dict['places'] for inf_dict in posts_info_list],
-        'descriptions': [inf_dict['descriptions'] for inf_dict in posts_info_list],
-        'urls_images': [inf_dict['urls_images'] for inf_dict in posts_info_list],
-        'urls_payments': [inf_dict['urls_payments'] for inf_dict in posts_info_list],
-        'indexes_events_on_site': [inf_dict['indexes_events_on_site'] for inf_dict in posts_info_list],
-        'times_events': [inf_dict['times_events'] for inf_dict in posts_info_list],
-    })
-
-    # # Кладем в DB
-    # target_table_in_DB = 'events_vk_bar_zeh'
-    # create_table('koncert_bot', target_table_in_DB, events_inf_table, USER, PASSWORD, HOST, PORT)
-    # t1 = get_table('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
-
-
     return posts_info_list
 
 
