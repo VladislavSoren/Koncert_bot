@@ -35,13 +35,14 @@ HOST = os.getenv('HOST')
 PORT = os.getenv('PORT')
 
 # Параметры логирования
-
 logging.basicConfig(filename="py_log.log",
                     filemode="w",
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
 
 
+
+#######################################################################################################################
 # Функция получения словаря информации о конкретном событии
 def get_inf_one_event_dict(soup_html_main_page,
                            soup_html_ticket_page,
@@ -64,7 +65,7 @@ def get_inf_one_event_dict(soup_html_main_page,
         date_place_name_str = date_place_name_str.replace('\xa0', ' ')
         date_day_mon, place, name = date_place_name_str.split('//')
 
-        # Кастыль!
+        # Кoстыль!
         year_now = '2023'
 
         # Приводим дату вида '07.04' к виду dates_year_mon_day '2023-04-07'
@@ -121,11 +122,16 @@ def get_inf_one_event_dict(soup_html_main_page,
     # 'tn-atom__img t-img loaded'
     # soup_html_ticket_page.find_all('img', class_='tn-atom__img t-img loaded')[0]['src']
     return inf_dict
+#######################################################################################################################
 
-# /html/body/div[1]/div[8]/div/div/div[14]
 
+
+#######################################################################################################################
+# Функция получения concert их перебора с занесением в БД
 def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
                                  stop_process=None):
+
+    global_parsing_time = time.time()
 
     # Списки для записи в базу
     dates_year = []
@@ -144,9 +150,11 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
     indexes_good_pages = []
 
     # Создание основного и бдуждающего драйвера, конфигурирование основного
+    time_pars_end = time.time()
     driver_main_copy = create_driver()
     driver_main_copy.get(website)
     driver_2 = create_driver()
+    logging.info(f"Creation driver_main_copy+driver2 and conf driver_main_copy time in bot: {time.time() - time_pars_end}")
 
     # Инициализируем счётчики
     number_of_event = 1
@@ -154,28 +162,33 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
     # Производим парсинг постеров по выданным индексам для данного бота
     while True:
     # for _ in range(0, 2):
+        print(f'___{number_of_event}___start')
 
-        logging.info(f"Start_parsing_poster_bar_zeh")
+        start_poster_pars_time = time.time()
 
         # Формируем путь к фрейму с данными (из-за кривой разметки путей несколько)
 
         # / html / body / div[1] / div[8] / div / div / div[1] / div / div / div[3] / div / div / div[1]
         # / html / body / div[1] / div[8] / div / div / div[2] / div / div / div[3] / div / div / div[1]
-        # / html / body / div[1] / div[8] / div / div / div[4] / div / div / div[3] / div / div / div[1]
-        # / html / body / div[1] / div[8] / div / div / div[5] / div / div / div[3] / div / div / div[1]
-        # / html / body / div[1] / div[8] / div / div / div[19] / div / div / div[3] / div / div / div[1]
 
+        # New version events
+        # / html / body / div[1] / div[9] / div / div / div[1] / div[1] / div[1]
+        # / html / body / div[1] / div[9] / div / div / div[2] / div[1] / div[1]
+
+        # New version party
+        # / html / body / div[1] / div[10] / div / div / div[1] / div[1] / div[1]
+        # / html / body / div[1] / div[10] / div / div / div[2] / div[1] / div[1]
 
         try:
             # Получаем html события с главной страницы
-            XPATH_1 = f'/ html / body / div[1] / div[8] / div / div / div[{number_of_event}] / div / div / div[3] / div / div'
+            XPATH_1 = f'/ html / body / div[1] / div[9] / div / div / div[{number_of_event}] / div[1] / div[1]'
             wait = WebDriverWait(driver_main_copy, 10)
             find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_1)))
             event_html = find_site.get_attribute("innerHTML")
             soup_html_main_page = BeautifulSoup(event_html, 'html.parser')
 
         except Exception as e:
-            # print(e)
+            print(e)
             if 'element not interactable: element has zero size' in e.msg:
                 indexes_pages_except_not_inter.append(number_of_event)
                 logging.warning(f"{indexes_pages_except_not_inter} : {e.msg}")
@@ -188,7 +201,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
                 if len(indexes_pages_exception_no_elem) > 5:
                     break
             else:
-                logging.warning(f"Ошибка : НЕОПОЗНАННАЯ ХУЙНЯ")
+                logging.warning(f"Ошибка : НЕОПОЗНАННАЯ ХУЙНЯ: {e}")
 
             # Переходим к следующему постеру
             number_of_event += 1
@@ -196,7 +209,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
 
 
         # Кликаем по виджету с ссылкой на мероприятие
-        XPATH_2 = f'/ html / body / div[1] / div[8] / div / div / div[{number_of_event}] / div / div / div[3] / div / div / div[1] / a'
+        XPATH_2 = f'/ html / body / div[1] / div[9] / div / div / div[{number_of_event}] / div[1] / div[1] / a'
         wait = WebDriverWait(driver_main_copy, 10)
         find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
         find_site.click()
@@ -204,13 +217,11 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         # Конфигурируем драйвер под страницу на которую перешли по клику
         driver_2.get(find_site.parent.current_url)
         driver_main_copy.execute_script("window.history.go(-1)")
+        logging.info(f"Conf driver2 time in bot : {time.time() - time_pars_end}")
 
         # Получаем фрагмет html с ссылкой на покупку билета
-        # / html / body / div[1] / div[5] / div / div / div[8]
-        # /html/body/div[1]/div[5]/div/div/div[8]/a
-        # / html / body / div[1] / div[5] / div / div / div[8]
-        # / html / body / div[1] / div[5] / div / div / div[7]
-        # / html / body / div[1] / div[5] / div / div / div[7] / a
+        # / html / body / div[1] / div[5] / div / div / div[8] / a
+
         XPATH_3 = f'/ html / body / div[1] / div[5] / div / div / div[8]'
         product_html = WebDriverWait(driver_2, 10).until(
             EC.presence_of_element_located((By.XPATH, XPATH_3)))
@@ -228,8 +239,8 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
 
 
         # Сообщаем об успешности парсинга
-        logging.info(f"Пост №{number_of_event} {inf_dict['name']} получен")
-
+        logging.info(f"Пост №{number_of_event} {inf_dict['name']} получен bot: {time.time() - time_pars_end}")
+        print(f'___{number_of_event}___success')
 
         # Переходим к следующему постеру и накручиваем счётчик "живости"
         number_of_event += 1
@@ -249,16 +260,18 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         indexes_good_pages.append(number_of_event)
         times_events.append(inf_dict['times_events'])
 
+        logging.info(f"One poster parsing time in bot : {time.time() - start_poster_pars_time}")
+
         # Условие выхода из парсинга (кол-во спаршенных живых == кол-ву найденных на странице)
         if count_live_posters == number_of_posters:
             break
 
+    time_pars_end = time.time()
     driver_2.close()
     driver_2.quit()
     driver_main_copy.close()
     driver_main_copy.quit()
-    logging.info(f"Number of posters: {number_of_event}")
-    logging.info(f"Number of live posters: {count_live_posters}")
+    logging.info(f"Closing drivers time in bot : {time.time() - time_pars_end}")
 
     events_inf_table = pd.DataFrame(data={
         'year' : dates_year,
@@ -271,12 +284,20 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         'indexes_events_on_site': indexes_good_pages,
     })
 
+    time_pars_end = time.time()
     insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
+    logging.info(f"Saving data in BD time in bot : {time.time() - time_pars_end}")
+
+    # Фиксируем полное время парсинга и занесения в БД
+    logging.info(f"all parsing time in bot : {time.time() - global_parsing_time}")
 
     return inf_dict
+#######################################################################################################################
 
 
-# Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
+
+#######################################################################################################################
+# Функция ПАРСИНГА ВСЕХ событий BAR-ZEH
 def get_inf_all_events(website, target_table_in_DB):
 
     # Global time
@@ -287,9 +308,11 @@ def get_inf_all_events(website, target_table_in_DB):
     driver.get(website)
     logging.info(f"Creating and conf driver time : {time.time() - time_pars_end}")
 
+    # / html / body / div[1] / div[9]
+
     # Находим общее кол-во постеров на странице
     all_posters = WebDriverWait(driver, 60).until(
-        EC.presence_of_element_located((By.XPATH, "/html/body/div[1]/div[8]/div"))  # This is a dummy element
+        EC.presence_of_element_located((By.XPATH, "/html/body/div[1]/div[9]"))  # This is a dummy element
     )
 
     all_posters_html = all_posters.get_attribute("innerHTML")
@@ -309,31 +332,4 @@ def get_inf_all_events(website, target_table_in_DB):
     logging.info(f"Parsing time global: {time.time() - time_pars_global}")
 
     return 'Ready'
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+#######################################################################################################################
