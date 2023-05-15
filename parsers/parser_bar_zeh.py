@@ -46,30 +46,35 @@ logging.basicConfig(filename="py_log.log",
 # Функция получения словаря информации о конкретном событии
 def get_inf_one_event_dict(soup_html_main_page,
                            soup_html_ticket_page,
-                           soup_html_ticket_page_reserv):
+                           ):
     inf_dict = {}
 
     # Получаем ссылку на изображение
-    class_name = 't686__img t-img'
-    elements_list = soup_html_main_page.find_all('img', class_=class_name)
+    class_name = 'tn-atom__img t-img loaded'
+    elements_list = soup_html_ticket_page.find_all('img', class_=class_name)
     if len(elements_list) != 0:
         inf_dict['img'] = elements_list[0]['data-original']
     else:
-        class_name = 't686__img t-img loaded'
-        elements_list = soup_html_main_page.find_all('img', class_=class_name)
+        class_name = 'tn-atom__img t-img loaded'
+        elements_list = soup_html_ticket_page.find_all('img', class_=class_name)
         inf_dict['img'] = elements_list[0]['data-original']
 
     try:
-        date_place_name_str = soup_html_main_page.find_all('a', class_='t-card__link')[0].text
+        date_place_name_str = soup_html_main_page.find_all('div', class_='t772__textwrapper')[0].text
         # сносим нахер &nbsp; (\xa0)
-        date_place_name_str = date_place_name_str.replace('\xa0', ' ')
-        date_day_mon, place, name = date_place_name_str.split('//')
+        #date_place_name_str = date_place_name_str.replace('\xa0', ' ')
+        date_day_mon, place_name = date_place_name_str.split('//')
+        date_day_mon = date_day_mon.replace(' ', '')[:5]
+        #date_day_mon = date_day_mon[:5]
+        place = place_name[:7]
+        name = place_name[7:]
+        #date_day_mon, place, name = date_place_name_str.split('//')
 
-        # Кoстыль!
+        # Кoстыль
         year_now = '2023'
 
         # Приводим дату вида '07.04' к виду dates_year_mon_day '2023-04-07'
-        date_day_mon = date_day_mon.strip()
+        #date_day_mon = date_day_mon.strip()
         date_day_mon_year_str = f'{date_day_mon}.{year_now}'
         date_y_m_d_time = datetime.datetime.strptime(date_day_mon_year_str, '%d.%m.%Y').date()
         date_y_m_d_str = str(date_y_m_d_time)
@@ -83,20 +88,22 @@ def get_inf_one_event_dict(soup_html_main_page,
         inf_dict['date_year_mon_day'] = date_y_m_d_str
         inf_dict['name'] = name.strip()
         inf_dict['place'] = place.strip()
+
     except:
         inf_dict['name'] = 'None'
         inf_dict['place'] = 'None'
         inf_dict['date_year_mon_day'] = 'None'
+
     try:
 
-        description = soup_html_main_page.find_all('div', class_='t-card__descr t-descr t-descr_xs')[0].text
+        description = soup_html_ticket_page.find_all('div', class_='tn-atom')[-1].text
         description = re.sub(r'[^!?,._\w\- ]+', '', description)
         inf_dict['description'] = description
 
     except:
         inf_dict['description'] = 'None'
 
-    # Получаем ччылку на покупку билета
+    # Получаем ссылку на покупку билета
     try:
         class_name = 'tn-atom'
         elements_list = soup_html_ticket_page.find_all('a', class_=class_name)
@@ -161,7 +168,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
     count_live_posters = 0
     # Производим парсинг постеров по выданным индексам для данного бота
     while True:
-    # for _ in range(0, 2):
+    #for _ in range(0, 2):
         print(f'___{number_of_event}___start')
 
         start_poster_pars_time = time.time()
@@ -172,8 +179,8 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         # / html / body / div[1] / div[8] / div / div / div[2] / div / div / div[3] / div / div / div[1]
 
         # New version events
-        # / html / body / div[1] / div[9] / div / div / div[1] / div[1] / div[1]
-        # / html / body / div[1] / div[9] / div / div / div[2] / div[1] / div[1]
+        # / html / body / div[1] / div[9] / div / div / div[1]
+        # / html / body / div[1] / div[9] / div / div / div[2]
 
         # New version party
         # / html / body / div[1] / div[10] / div / div / div[1] / div[1] / div[1]
@@ -181,7 +188,7 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
 
         try:
             # Получаем html события с главной страницы
-            XPATH_1 = f'/ html / body / div[1] / div[9] / div / div / div[{number_of_event}] / div[1] / div[1]'
+            XPATH_1 = f'/ html / body / div[1] / div[9] / div / div / div[{number_of_event}]'
             wait = WebDriverWait(driver_main_copy, 10)
             find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_1)))
             event_html = find_site.get_attribute("innerHTML")
@@ -207,11 +214,13 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
             number_of_event += 1
             continue  # К следующему постеру
 
+        # new version
+        # / html / body / div[1] / div[9] / div / div / div[1] / div[2]
 
         # Кликаем по виджету с ссылкой на мероприятие
-        XPATH_2 = f'/ html / body / div[1] / div[9] / div / div / div[{number_of_event}] / div[1] / div[1] / a'
-        wait = WebDriverWait(driver_main_copy, 10)
-        find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
+        # XPATH_2 = f'/ html / body / div[1] / div[9] / div / div / div[{number_of_event}]'
+        # wait = WebDriverWait(driver_main_copy, 10)
+        # find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
         find_site.click()
 
         # Конфигурируем драйвер под страницу на которую перешли по клику
@@ -219,23 +228,24 @@ def get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB,
         driver_main_copy.execute_script("window.history.go(-1)")
         logging.info(f"Conf driver2 time in bot : {time.time() - time_pars_end}")
 
+
         # Получаем фрагмет html с ссылкой на покупку билета
         # / html / body / div[1] / div[5] / div / div / div[8] / a
 
-        XPATH_3 = f'/ html / body / div[1] / div[5] / div / div / div[8]'
+        XPATH_3 = f'/ html / body / div[1] / div[5] / div / div'
         product_html = WebDriverWait(driver_2, 10).until(
             EC.presence_of_element_located((By.XPATH, XPATH_3)))
         product_html = product_html.get_attribute("innerHTML")
         soup_html_ticket_page = BeautifulSoup(product_html, 'html.parser')
 
-        XPATH_3_reserv = f'/ html / body / div[1] / div[5] / div / div / div[7]'
-        product_html = WebDriverWait(driver_2, 10).until(
-            EC.presence_of_element_located((By.XPATH, XPATH_3_reserv)))
-        product_html = product_html.get_attribute("innerHTML")
-        soup_html_ticket_page_reserv = BeautifulSoup(product_html, 'html.parser')
+        # XPATH_3_reserv = f'/ html / body / div[1] / div[5] / div / div / div[7]'
+        # product_html = WebDriverWait(driver_2, 10).until(
+        #     EC.presence_of_element_located((By.XPATH, XPATH_3_reserv)))
+        # product_html = product_html.get_attribute("innerHTML")
+        # soup_html_ticket_page_reserv = BeautifulSoup(product_html, 'html.parser')
 
         # Передаём в функцию объекты soup на базе полученных html
-        inf_dict = get_inf_one_event_dict(soup_html_main_page, soup_html_ticket_page, soup_html_ticket_page_reserv)
+        inf_dict = get_inf_one_event_dict(soup_html_main_page, soup_html_ticket_page, )
 
 
         # Сообщаем об успешности парсинга
@@ -308,17 +318,18 @@ def get_inf_all_events(website, target_table_in_DB):
     driver.get(website)
     logging.info(f"Creating and conf driver time : {time.time() - time_pars_end}")
 
-    # / html / body / div[1] / div[9]
+    # / html / body / div[1] / div[9] / div / div
 
     # Находим общее кол-во постеров на странице
-    all_posters = WebDriverWait(driver, 60).until(
-        EC.presence_of_element_located((By.XPATH, "/html/body/div[1]/div[9]"))  # This is a dummy element
+    XPATH_MAIN =  f'/ html / body / div[1] / div[9] / div / div'
+    all_posters = WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.XPATH, XPATH_MAIN))  # This is a dummy element
     )
 
     all_posters_html = all_posters.get_attribute("innerHTML")
     all_posters_soup = BeautifulSoup(all_posters_html, 'html.parser')
     str_content = str(all_posters_soup)
-    number_of_posters = len(re.findall(r't-card__col t-card', str_content))
+    number_of_posters = len(re.findall(r't-card__col', str_content))
 
     # Собираем информацию о событиях и кладём в базу
     get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB)
