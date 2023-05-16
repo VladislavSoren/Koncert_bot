@@ -170,8 +170,8 @@ def get_inf_dict_event_from_page(website,
     count_live_posters = 0
 
     # Производим парсинг постеров по выданным индексам для данного бота
-    while True:
-    #for _ in range(0, 2):
+    #while True:
+    for _ in range(0, 2):
 
         print(f'___{number_of_event}___start')
 
@@ -276,7 +276,7 @@ def get_inf_dict_event_from_page(website,
     # Фиксируем полное время парсинга и занесения в БД
     logging.info(f"all parsing time in bot : {time.time() - global_parsing_time}")
 
-    return inf_dict
+    return events_inf_table
 #######################################################################################################################
 
 
@@ -309,7 +309,7 @@ def get_inf_all_events(website,
     number_of_posters = len(re.findall(r't-card__col', str_content))
 
     # Собираем информацию о событиях и кладём в базу
-    get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB, path_main, path_event, path_ticket)
+    events_inf_table = get_inf_dict_event_from_page(website, number_of_posters, target_table_in_DB, path_main, path_event, path_ticket)
 
     # Закрываем драйвера
     time_pars_end = time.time()
@@ -319,5 +319,5 @@ def get_inf_all_events(website,
 
     logging.info(f"Parsing time global: {time.time() - time_pars_global}")
 
-    return 'Ready'
+    return events_inf_table
 #######################################################################################################################
