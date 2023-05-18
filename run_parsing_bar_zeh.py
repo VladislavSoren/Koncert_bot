@@ -1,8 +1,9 @@
-import asyncio
-import math
+import logging
+import os
+import time
 
 from calendar_bot.DB_functions import create_table
-from parsers.parser_bar_zeh import get_inf_all_events
+from parser_bar_zeh import get_inf_all_events
 
 from dotenv import load_dotenv, find_dotenv
 import os
@@ -37,15 +38,31 @@ path_party_ticket = f'/ html / body / div[1] / div[5] / div / div'
 
 stop_process = None
 #  stop_process 'stop_all'
-# inf_dict_concert = get_inf_all_events(website_concert,'events_bar_zeh', path_concert_main, path_concert_event, path_concert_ticket, )
 
-inf_dict_party = get_inf_all_events(website_party,
-                                    'events_bar_zeh',
-                                    path_party_main,
-                                    path_party_event,
-                                    path_party_ticket,
-                                    )
 
-inf_dict_party.to_excel('events_bar_zeh.xlsx', index=False)
+while True:
 
-create_table('koncert_bot', 'events_bar_zeh', inf_dict_party, USER, PASSWORD, HOST, PORT)
+    # Парсим основные события
+    logging.info(f"Start parsing main events_bar_zeh")
+    global_parsing_time = time.time()
+    inf_dict_concert = get_inf_all_events(website_concert, 'events_bar_zeh', path_concert_main, path_concert_event,
+                                          path_concert_ticket, )
+    inf_dict_concert.to_excel('events_main_bar_zeh.xlsx', index=False)
+    logging.info(f"Parsing time main events_bar_zeh : {time.time() - global_parsing_time}")
+
+
+    # Парсим вечеринки
+    logging.info(f"Start parsing party events_bar_zeh")
+    global_parsing_time = time.time()
+    inf_dict_party = get_inf_all_events(website_party,
+                                        'events_bar_zeh',
+                                        path_party_main,
+                                        path_party_event,
+                                        path_party_ticket,
+                                        )
+
+    inf_dict_party.to_excel('events_party_bar_zeh.xlsx', index=False)
+    logging.info(f"Parsing time party events_bar_zeh : {time.time() - global_parsing_time}")
+
+    time.sleep(3600)
+# create_table('koncert_bot', 'events_bar_zeh', inf_dict_party, USER, PASSWORD, HOST, PORT)

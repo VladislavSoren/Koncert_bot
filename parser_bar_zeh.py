@@ -115,12 +115,12 @@ def get_inf_one_event_dict(soup_html_main_page,
     # Xpath переёбан, то пробуем другой
     except IndexError:
         class_name = 'tn-atom'
-        elements_list = soup_html_ticket_page_reserv.find_all('a', class_=class_name)
+        elements_list = soup_html_ticket_page.find_all('a', class_=class_name)
         if len(elements_list) != 0:
             inf_dict['payment_link'] = elements_list[0]['href']
         else:
             class_name = 'tn-atom js-click-zero-stat'
-            elements_list = soup_html_ticket_page_reserv.find_all('a', class_=class_name)
+            elements_list = soup_html_ticket_page.find_all('a', class_=class_name)
             inf_dict['payment_link'] = elements_list[0]['href']
 
     inf_dict['times_events'] = 'На сайте покупки билетов'
@@ -170,8 +170,8 @@ def get_inf_dict_event_from_page(website,
     count_live_posters = 0
 
     # Производим парсинг постеров по выданным индексам для данного бота
-    #while True:
-    for _ in range(0, 2):
+    while True:
+    # for _ in range(0, 2):
 
         print(f'___{number_of_event}___start')
 
@@ -267,6 +267,7 @@ def get_inf_dict_event_from_page(website,
         'urls_images': urls_images,
         'urls_payments': urls_payments,
         'indexes_events_on_site': indexes_good_pages,
+        'times_events' : times_events,
     })
 
     time_pars_end = time.time()
