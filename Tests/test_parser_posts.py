@@ -27,3 +27,4 @@ def test_parser_vk_bar_zeh(expected_table, checking_table):
     assert expected_table == checking_table
 
 
+
