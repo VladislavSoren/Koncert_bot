@@ -55,9 +55,14 @@ def get_inf_one_event_dict(soup_html_main_page,
     if len(elements_list) != 0:
         inf_dict['img'] = elements_list[0]['data-original']
     else:
-        class_name = 't165__img t-img loaded'
+        class_name = 'tn-atom__img t-img'
         elements_list = soup_html_ticket_page.find_all('img', class_=class_name)
-        inf_dict['img'] = elements_list[0]['data-original']
+        if len(elements_list) != 0:
+            inf_dict['img'] = elements_list[0]['data-original']
+        else:
+            class_name = 't165__img t-img loaded'
+            elements_list = soup_html_ticket_page.find_all('img', class_=class_name)
+            inf_dict['img'] = elements_list[0]['data-original']
 
     try:
         date_place_str = soup_html_main_page.find_all('div', class_='t-card__uptitle t-uptitle t-uptitle_xs')[0].text

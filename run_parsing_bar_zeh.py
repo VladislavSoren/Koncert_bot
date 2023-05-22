@@ -60,7 +60,6 @@ while True:
                                         path_party_event,
                                         path_party_ticket,
                                         )
-
     inf_dict_party.to_excel('events_party_bar_zeh.xlsx', index=False)
     logging.info(f"Parsing time party events_bar_zeh : {time.time() - global_parsing_time}")
 
