@@ -2,9 +2,12 @@ name: Code checks
 
 on:
     push:
-      branches: [ master ]
+      branches: [ master,  pytest_github_action]
     pull_request:
-      branches: [ master ]
+      branches: [ master, pytest_github_action ]
+
+env:
+    VK_TOKEN: ${{ secrets.VK_TOKEN }}
 
 jobs:
   build:
