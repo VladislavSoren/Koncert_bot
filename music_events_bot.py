@@ -1,12 +1,11 @@
 #!/usr/bin/python3
 from dotenv import load_dotenv, find_dotenv
 import os
-import datetime
 import logging
 
-import telegramcalendar
-import utils
-import messages
+import calendar_bot.telegramcalendar as telegramcalendar
+import calendar_bot.utils as utils
+import calendar_bot.messages as messages
 
 import asyncio
 
@@ -18,9 +17,11 @@ from aiogram.contrib.fsm_storage.memory import MemoryStorage
 from aiogram.types import ParseMode, ReplyKeyboardRemove, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.utils.deep_linking import get_start_link, decode_payload, _create_link
 
+# Конфиденциальные данные
+from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 # Функции работы с БД
-from DB_functions import *
-
+from calendar_bot.DB_functions import *
+from datetime import datetime
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",
@@ -29,14 +30,6 @@ logging.basicConfig(filename="py_log.log",
                     level=logging.INFO)
 
 logging.warning(f"Finish logging config")
-
-# Конфиденциальные данные
-load_dotenv(find_dotenv()) # погрузка .env
-API_TOKEN = os.getenv('TG_ADMIN_TOKEN')
-USER = os.getenv('USER')
-PASSWORD = os.getenv('PASSWORD')
-HOST = os.getenv('HOST')
-PORT = os.getenv('PORT')
 
 expected_events = 'expected_events_vladimir'
 afish_events = 'afish_events_vladimir'
@@ -105,11 +98,11 @@ def get_names_imgs_pays_lists(table_name):
     times_events = []
     dates_year_mon_day = []
 
-    df_events = get_table('koncert_bot', table_name, USER, PASSWORD, HOST, PORT)
+    df_events = get_table(DB_NAME, table_name, USER, PASSWORD, HOST, PORT)
 
     for name, date_day_mon in zip(df_events['names'].values, df_events['dates_day_mon'].values):
         cols = 'names, urls_images, urls_payments, dates_day_mon, times_events, dates_year_mon_day'
-        name_img_pay = get_row_by_name_and_date('koncert_bot', 'events_vladimir', USER, PASSWORD, HOST, PORT, cols,  name, date_day_mon)
+        name_img_pay = get_row_by_name_and_date(DB_NAME, 'events_vladimir', USER, PASSWORD, HOST, PORT, cols,  name, date_day_mon)
         if name_img_pay != None:
             names_events.append(name_img_pay[0])
             urls_images_events.append(name_img_pay[1])
@@ -151,7 +144,7 @@ def get_user_inf(message):
 
 # Функция получения названия таблицы с событием по имени платформы
 def get_events_table_for_platform(users_table, USER, PASSWORD, HOST, PORT, user_id):
-    platform = get_platform('koncert_bot', users_table, USER, PASSWORD, HOST, PORT, user_id)
+    platform = get_platform(DB_NAME, users_table, USER, PASSWORD, HOST, PORT, user_id)
     if platform == 'vladimirkoncert':
         events_table = 'events_vladimir'
     elif platform == 'bar_zeh':
@@ -200,12 +193,12 @@ async def handler_start(message: types.Message, state: FSMContext):
                 urls_payments_events = user_request_inf['urls_payments_events']
                 names_events = user_request_inf['names_events']
                 dates_year_mon_day = user_request_inf['dates_year_mon_day']
-                username = get_user_username('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
+                username = get_user_username(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
 
                 # Получаем платформу, если режим 'Ожидаемые', то ставим vladimirkoncert
                 current_state = await state.get_state()
                 if current_state != 'Program_State:expected_mode':
-                    platform = get_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
+                    platform = get_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
                 else:
                     platform = 'vladimirkoncert'
 
@@ -225,14 +218,14 @@ async def handler_start(message: types.Message, state: FSMContext):
                         action_time = str(datetime.now().replace(second=0, microsecond=0))
                         # Заносим действие юзера в БД
                         new_row = [user_id, username, name_event, date_year_mon_day, action_time, platform]
-                        insert_row('koncert_bot', 'users_actions', USER, PASSWORD, HOST, PORT, new_row)
+                        insert_row(DB_NAME, 'users_actions', USER, PASSWORD, HOST, PORT, new_row)
                         break
                 pass
             else:
                 await bot.send_message(message.chat.id, 'Бот перезапущен ✅',)
         else:
             # Получаем таблицу юзеров
-            users = get_table('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT)
+            users = get_table(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT)
 
             # Если юзер зареган, то в основное меню, иначе заносим его в бд
             if user_id in users['user_id'].values:
@@ -241,7 +234,7 @@ async def handler_start(message: types.Message, state: FSMContext):
             else:
                 # Заносим юзера в БД
                 new_row = get_user_inf(message)
-                insert_row('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, new_row)
+                insert_row(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, new_row)
                 markup = change_town_markup()
                 await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
 
@@ -361,12 +354,12 @@ async def mark_reg_and_fill_db(message: types.Message, state: FSMContext):
                                                          'rating',
                                                          'feedback_time',])
 
-            create_table('koncert_bot', 'feedbacks_bot', feedbacks, USER, PASSWORD, HOST, PORT)
+            create_table(DB_NAME, 'feedbacks_bot', feedbacks, USER, PASSWORD, HOST, PORT)
         except:
             pass
 
         new_review_row = (user_id, review, rating, feedback_time)
-        insert_row('koncert_bot', 'feedbacks_bot', USER, PASSWORD, HOST, PORT, new_review_row)
+        insert_row(DB_NAME, 'feedbacks_bot', USER, PASSWORD, HOST, PORT, new_review_row)
 
         # Збрасывает все состояния
         await state.reset_state()
@@ -398,11 +391,11 @@ async def update_platform(message, state: FSMContext):
     await bot.send_message(message.chat.id, 'Выбирайте что душе угодно 🙌', reply_markup=markup)
 
     if new_platform == "Владимир Концерт":
-        update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'vladimirkoncert')
+        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'vladimirkoncert')
     elif new_platform == "Бар ЦЕХ":
-        update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'bar_zeh')
+        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'bar_zeh')
     elif new_platform == "Центр Классической Музыки":
-        update_user_platform('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ccm')
+        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ccm')
 
 # Функция получения самых ожидаемых событий
 @dp.message_handler(lambda message: (message.text == "❤️ Самые ожидаемые концерты ❤️"),
@@ -445,7 +438,7 @@ async def get_expected_events(message, state: FSMContext):
                      5445492047,
                      5162620024,]
 
-    users_vladimir = get_table('koncert_bot', 'users_vladimir', USER, PASSWORD, HOST, PORT)
+    users_vladimir = get_table(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT)
     users_id_list = users_vladimir['user_id'].values
 
     text_message = 'Благодарим всех пользователей бота- Нас уже более 💯.\nНе стесняйтесь оставлять отзывы - нам это помогает улучшать проект 🦾'
@@ -679,7 +672,7 @@ async def inline_calendar_handler(callback):
 
         # Получаем информацию о событиях на выбранную дату
         cols = 'names, urls_images, urls_payments, times_events, dates_year_mon_day'
-        df_events_by_date = get_rows_by_date('koncert_bot', events_table_name, USER, PASSWORD, HOST, PORT, date, cols)
+        df_events_by_date = get_rows_by_date(DB_NAME, events_table_name, USER, PASSWORD, HOST, PORT, date, cols)
 
         # Если в базе есть информация о событиях на указанный день
         if len(df_events_by_date) != 0:

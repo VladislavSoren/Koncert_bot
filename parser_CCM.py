@@ -1,4 +1,6 @@
 from calendar_bot.DB_functions import insert_table_to_DB
+# Конфиденциальные данные
+from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 
 from dotenv import load_dotenv, find_dotenv
 import os
@@ -11,13 +13,6 @@ from bs4 import BeautifulSoup
 import logging
 from parsers.functions_secondary import create_driver
 
-
-# Конфиденциальные данные
-load_dotenv(find_dotenv()) # погрузка .env
-USER = os.getenv('USER')
-PASSWORD = os.getenv('PASSWORD')
-HOST = os.getenv('HOST')
-PORT = os.getenv('PORT')
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",
@@ -126,7 +121,7 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
         'times_events': times_events,
     })
 
-    insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
+    insert_table_to_DB(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
 
     return inf_dict
 #######################################################################################################################

@@ -1,21 +1,16 @@
 import os
 import pytest
-from dotenv import load_dotenv, find_dotenv
 import parser_vk_bar_zeh
 
+# Конфиденциальные данные
+from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 from calendar_bot.DB_functions import get_table
 
 
-# ���������������� ������
-load_dotenv(find_dotenv()) # �������� .env
-USER = os.getenv('USER')
-PASSWORD = os.getenv('PASSWORD')
-HOST = os.getenv('HOST')
-PORT = os.getenv('PORT')
 
 # �������� �� DB �������� � �������
 target_table_in_DB = 'events_vk_bar_zeh'
-checking_posts_table = get_table('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
+checking_posts_table = get_table(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
 checking_posts_table.drop('index', axis=1, inplace=True)
 expected_list = checking_posts_table.to_dict('records')
 

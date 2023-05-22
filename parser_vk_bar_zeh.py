@@ -6,18 +6,12 @@ from dotenv import load_dotenv, find_dotenv
 import vk_api
 import re
 import datetime
-import warnings
+
 from calendar_bot.DB_functions import get_table, create_table
+from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 
+import warnings
 warnings.filterwarnings('ignore')
-
-
-# Конфиденциальные данные
-load_dotenv(find_dotenv()) # погрузка .env
-USER = os.getenv('USER')
-PASSWORD = os.getenv('PASSWORD')
-HOST = os.getenv('HOST')
-PORT = os.getenv('PORT')
 
 
 # Функция получения хэштэга из текста поста
@@ -238,8 +232,8 @@ def get_posts_inf(POSTS_COUNT):
 
     # # Кладем в DB
     # target_table_in_DB = 'events_vk_bar_zeh'
-    # create_table('koncert_bot', target_table_in_DB, events_inf_table, USER, PASSWORD, HOST, PORT)
-    # t1 = get_table('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    # create_table(DB_NAME, target_table_in_DB, events_inf_table, USER, PASSWORD, HOST, PORT)
+    # t1 = get_table(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
 
 
     return posts_info_list

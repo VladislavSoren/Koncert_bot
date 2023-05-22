@@ -17,18 +17,14 @@ import pandas as pd
 
 from bs4 import BeautifulSoup
 
+# Конфиденциальные данные
+from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB, get_table_size
+
 import logging
 import datetime
 
 from parsers.functions_secondary import create_driver, get_parsing_indexes
-
-# Конфиденциальные данные
-load_dotenv(find_dotenv()) # погрузка .env
-USER = os.getenv('USER')
-PASSWORD = os.getenv('PASSWORD')
-HOST = os.getenv('HOST')
-PORT = os.getenv('PORT')
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",
@@ -261,7 +257,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
         'indexes_events_on_site': indexes_good_pages,
     })
 
-    insert_table_to_DB('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
+    insert_table_to_DB(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
 
     # Фиксируем полное время парсинга и занесения в БД
     logging.info(f"all parsing time in bot {bot_i}: {time.time() - global_parsing_time}")
@@ -331,7 +327,7 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     driver.quit()
 
     # Логгируем кол-во событий в базе ДО парсинга и время парсинга
-    table_size_before_pars = get_table_size('koncert_bot', target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    table_size_before_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
 
     return 'Ready'
 
@@ -356,13 +352,13 @@ def get_inf_expected_and_afish(website, expected_events, afish_events):
 
     # Заносим информацию по всем блокам в БД
     try:
-        drop_table('koncert_bot', expected_events, USER, PASSWORD, HOST, PORT)
-        drop_table('koncert_bot', afish_events, USER, PASSWORD, HOST, PORT)
+        drop_table(DB_NAME, expected_events, USER, PASSWORD, HOST, PORT)
+        drop_table(DB_NAME, afish_events, USER, PASSWORD, HOST, PORT)
     except:
         pass
     finally:
-        create_table('koncert_bot', expected_events, df_expected_events, USER, PASSWORD, HOST, PORT)
-        create_table('koncert_bot', afish_events, df_afish_events, USER, PASSWORD, HOST, PORT)
+        create_table(DB_NAME, expected_events, df_expected_events, USER, PASSWORD, HOST, PORT)
+        create_table(DB_NAME, afish_events, df_afish_events, USER, PASSWORD, HOST, PORT)
 
 
 

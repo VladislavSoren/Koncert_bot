@@ -1,30 +1,16 @@
 #!/usr/bin/env python3
-#
-# A library that allows to create an inline calendar keyboard.
-# grcanosa https://github.com/grcanosa
-#
-"""
-Base methods for calendar keyboard creation and processing.
-"""
-
 
 #from telegram import InlineKeyboardButton, InlineKeyboardMarkup,ReplyKeyboardRemove
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardRemove
-from dotenv import load_dotenv, find_dotenv
 import asyncio
-import os
 import calendar
-import messages
-import utils
-from DB_functions import *
+import calendar_bot.messages as messages
+import calendar_bot.utils as utils
 import datetime
 
 # Конфиденциальные данные
-load_dotenv(find_dotenv()) # погрузка .env
-USER = os.getenv('USER')
-PASSWORD = os.getenv('PASSWORD')
-HOST = os.getenv('HOST')
-PORT = os.getenv('PORT')
+from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
+from calendar_bot.DB_functions import get_dates_with_events
 
 
 def create_callback_data(action, year, month, day):
@@ -59,7 +45,7 @@ async def create_calendar(events_table_name, year=None,month=None):
     Markup.row(InlineKeyboardButton(calendar.month_name[month]+" "+str(year),callback_data=data_ignore))
 
     # Получаем дни с событиями в текущем месяце
-    dates_with_events = get_dates_with_events('koncert_bot', events_table_name, USER, PASSWORD, HOST, PORT, 'dates_year_mon_day',
+    dates_with_events = get_dates_with_events(DB_NAME, events_table_name, USER, PASSWORD, HOST, PORT, 'dates_year_mon_day',
                                               curr_year_month)
     dates_with_events = set(dates_with_events)
 

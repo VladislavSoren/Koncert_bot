@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 import re
-from datetime import datetime
+import uuid
 
 import sqlalchemy as sql
 from sqlalchemy import create_engine
@@ -102,7 +102,7 @@ def create_table(name_BD, name_table, table, user, password, host, port):
 
 def get_table(name_BD, name_table, user, password, host, port):
     connection = create_connection(name_BD, user, password, host, port)
-    table = pd.io.sql.read_sql(f"SELECT * FROM {name_table} order by index", connection)
+    table = pd.io.sql.read_sql(f"SELECT * FROM {name_table}", connection)
     connection.close()
     return table
 
@@ -364,15 +364,18 @@ def insert_row(name_BD, name_table, user, password, host, port, new_row):
     con = create_connection(name_BD, user, password, host, port)
 
     # получаем кол-во строк таблицы
-    start_index = get_table_size(name_BD, name_table, user, password, host, port)[0]
+    # start_index = get_table_size(name_BD, name_table, user, password, host, port)[0]
     new_row = tuple(new_row)
-    new_row = (start_index,) + new_row
+    new_row = (uuid.uuid4(),) + new_row
     sql = f'INSERT INTO {name_table} VALUES {new_row};'
 
 
     with closing(con) as conn:
         with conn.cursor() as cursor:
-            cursor.execute(sql)
+            try:
+                cursor.execute(sql)
+            except Exception as e:
+                con.commit()
             # фиксируем изменеия *ВАЖНО!
             con.commit()
 
@@ -395,7 +398,7 @@ def insert_table_to_DB(name_BD, name_table, user, password, host, port, df_DB):
             success_rec_count = 0
             # проходимся по всем строкам новой таблицы (которую надо загрузить в БД)
             for i, row in enumerate(df_DB.values):  #
-                row = tuple(row)
+                row = (uuid.uuid4(),) + tuple(row)
                 sql = f'INSERT INTO {name_table} VALUES {row};'
                 try:
                     cursor.execute(sql)
