@@ -222,19 +222,19 @@ async def handler_start(message: types.Message, state: FSMContext):
                         break
                 pass
             else:
-                await bot.send_message(message.chat.id, 'Бот перезапущен ✅',)
+                await bot.send_message(message.chat.id, 'Бот перезапущен ✅', reply_markup=markup)
         else:
-            # Получаем таблицу юзеров
-            users = get_table(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT)
 
-            # Если юзер зареган, то в основное меню, иначе заносим его в бд
-            if user_id in users['user_id'].values:
+            # Получаем данные для записи юзера и пытаемся занести его в базу
+            new_row = get_user_inf(message)
+            recorded = insert_row(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, new_row)
+
+            # Если юзер есть в базе, то просто обовнляем меню
+            if not recorded:
                 markup = create_main_menu()
                 await bot.send_message(message.chat.id, 'Жду дальнейших указаний 🤖', reply_markup=markup)
             else:
-                # Заносим юзера в БД
-                new_row = get_user_inf(message)
-                insert_row(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, new_row)
+                # Если его только занесли, то предлагаем выбрать город
                 markup = change_town_markup()
                 await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
 

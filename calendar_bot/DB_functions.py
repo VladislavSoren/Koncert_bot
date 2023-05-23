@@ -374,10 +374,14 @@ def insert_row(name_BD, name_table, user, password, host, port, new_row):
         with conn.cursor() as cursor:
             try:
                 cursor.execute(sql)
+                recorded = True
             except Exception as e:
                 con.commit()
+                recorded = False
             # фиксируем изменеия *ВАЖНО!
             con.commit()
+
+    return recorded
 
 
 def insert_table_to_DB(name_BD, name_table, user, password, host, port, df_DB):
