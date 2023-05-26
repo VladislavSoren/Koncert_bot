@@ -412,7 +412,7 @@ def insert_table_to_DB(name_BD, name_table, user, password, host, port, df_DB):
                     con.commit()
                     # logging.exception(f'Исключение: {e}, индекс тсроки: {i},  {row}')
                     # logging.info(f'Значения в строке: {row}')
-            logging.info(f'Всего успешно записано: {success_rec_count}')
+            logging.info(f'Total successfully recorded: {success_rec_count}')
             con.commit()  # !!!
 
 

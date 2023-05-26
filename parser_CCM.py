@@ -1,3 +1,5 @@
+import sys
+
 from calendar_bot.DB_functions import insert_table_to_DB
 # Конфиденциальные данные
 from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
@@ -10,19 +12,14 @@ import pandas as pd
 
 from selenium.webdriver.common.by import By
 from bs4 import BeautifulSoup
-import logging
-from parsers.functions_secondary import create_driver
+from parsers.functions_secondary import create_driver, log_time
+from log_pars_config import parsing_logger
 
-
-# Параметры логирования
-logging.basicConfig(filename="py_log.log",
-                    filemode="w",
-                    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-                    level=logging.INFO)
 
 
 #######################################################################################################################
 # Функция ПАРСИНГА ВСЕХ событий "ЦЕНТР КЛАССИЧЕСКОЙ МУЗЫКИ"
+@log_time(logger=parsing_logger, description='CCM')
 def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
     driver = create_driver()

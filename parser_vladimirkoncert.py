@@ -24,7 +24,8 @@ from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_
 import logging
 import datetime
 
-from parsers.functions_secondary import create_driver, get_parsing_indexes
+from log_pars_config import parsing_logger
+from parsers.functions_secondary import create_driver, get_parsing_indexes, log_time
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",
@@ -189,12 +190,10 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
                 find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
                 find_site.click()
             except:
-                logging.info(f'ПИЗДОС СО ССЫЛКОЙ в боте {bot_i} {number_of_event}')
+                logging.info(f'PIZDOS WITH A LINK in the bot {bot_i} {number_of_event}')
                 continue  # К следующему постеру
 
         # Открываем URL
-        time_pars_end = time.time()
-
         driver_2.get(find_site.parent.current_url)
         driver_main_copy.execute_script("window.history.go(-1)")
 
@@ -238,7 +237,6 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
         urls_payments.append(inf_dict['payment_link'])
         indexes_good_pages.append(number_of_event)
 
-    time_pars_end = time.time()
     driver_2.close()
     driver_2.quit()
     driver_main_copy.close()
@@ -266,6 +264,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 
 
 # Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
+@log_time(logger=parsing_logger, description='all_events')
 def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
     # Global time
@@ -307,9 +306,9 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     # Проверяем живы ли потоки
     for t in Threads_VK:
         if t.is_alive():
-            logging.info(f'Поток №{t} ALIVE')
+            logging.info(f'Thread №{t} ALIVE')
         else:
-            logging.info(f'Поток №{t} DEAD')
+            logging.info(f'Thread №{t} DEAD')
 
     # .................Ждём завершения всех потоков
     for t in Threads_VK:
@@ -318,9 +317,9 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     # .................Проверяем завершение всех потоков
     for t in Threads_VK:
         if t.is_alive():
-            logging.info(f'Поток №{t} ALIVE')
+            logging.info(f'Thread №{t} ALIVE')
         else:
-            logging.info(f'Поток №{t} DEAD')
+            logging.info(f'Thread №{t} DEAD')
 
     # Закрываем драйвера
     driver.close()
@@ -332,6 +331,7 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     return 'Ready'
 
 
+@log_time(logger=parsing_logger, description='expected_and_afish events')
 def get_inf_expected_and_afish(website, expected_events, afish_events):
 
     driver = create_driver()

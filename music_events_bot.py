@@ -423,10 +423,6 @@ async def get_expected_events(message, state: FSMContext):
         pass
 
 
-
-
-
-
 # Функция получения самых ожидаемых событий
 @dp.message_handler(lambda message: (message.text == "Рассылкa_VladislavSoren"),
                     state='*')
@@ -437,29 +433,20 @@ async def get_expected_events(message, state: FSMContext):
                      1023123561,
                      5445492047,
                      5162620024,]
+    markup = create_main_menu()
 
     users_vladimir = get_table(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT)
     users_id_list = users_vladimir['user_id'].values
-
-    text_message = 'Благодарим всех пользователей бота- Нас уже более 💯.\nНе стесняйтесь оставлять отзывы - нам это помогает улучшать проект 🦾'
-    markup = create_main_menu()
 
     for users_id in users_id_list:
 
         try:
             await bot.send_message(
                 chat_id=users_id,
-                text=text_message,
+                text=messages.mailing_message,
                 reply_markup=markup)
         except:
             pass
-
-
-
-
-
-
-
 
 
 # Функция получения афиши
