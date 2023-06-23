@@ -149,6 +149,19 @@ def drop_inerval(name_BD, name_table, user, password, host, port, start_index, e
 			con.commit()
 
 
+# Функция удаления строк из БД по имени
+def drop_string_by_name(name_BD, name_table, user, password, host, port, name_colums, name_events):
+	# Удаляем значения в таблице по индексам
+	con = create_connection(name_BD, user, password, host, port)
+	sql = f'''DELETE FROM {name_table} WHERE {name_colums} = '{name_events}';''' # чем заполнять пустые значения?
+	with closing(con) as conn:
+		with conn.cursor() as cursor:
+			cursor.execute(sql)
+			# фиксируем изменеия *ВАЖНО!
+			con.commit()
+
+
+
 # Функция удаления таблицы
 def drop_table(name_BD, name_table, user, password, host, port):
     # создаём движок
@@ -327,6 +340,23 @@ def get_row_by_name_and_date(name_BD, name_table, user, password, host, port, co
             # фиксируем изменеия *ВАЖНО!
             for row in cursor:
                 return row
+
+
+# Функция получения всех дат будущих событий от текущей
+def get_dates_with_future_events(name_BD, name_table, user, password, host, port, col_name, value):
+
+    con = create_connection(name_BD, user, password, host, port)
+    sql = f'''SELECT dates_year_mon_day FROM {name_table} WHERE {col_name} >= '{value}';''' # чем заполнять пустые значения?
+    rows = []
+    with closing(con) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(sql)
+            # фиксируем изменеия *ВАЖНО!
+            for row in cursor:
+                value = row[0]
+                rows.append(value)
+            return rows
+
 
 
 # Функция получения платформы юзера
