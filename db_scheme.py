@@ -13,6 +13,7 @@ import uuid
 # Конфиденциальные данные
 from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 
+
 # Функция создания движка
 def cr_eng(name_BD, user, password, host, port):
     '''
@@ -34,17 +35,17 @@ engine = cr_eng(DB_NAME, USER, PASSWORD, HOST, PORT)
 
 Base = declarative_base()
 
+
 #######################
 # Схема БД  koncert_bot
 #######################
 
 # Табель юзеров
 class UsersVladimir(Base):
-
     __tablename__ = 'users_vladimir'
 
     id = Column(UUID(as_uuid=True), default=uuid.uuid4)
-    user_id = Column(BigInteger, primary_key=True, nullable=False,)
+    user_id = Column(BigInteger, primary_key=True, nullable=False, )
     first_name = Column(Text, nullable=True)
     username = Column(Text, nullable=True)
     chat_id = Column(BigInteger, nullable=False, )
@@ -59,7 +60,6 @@ class UsersVladimir(Base):
 
 # События ЦКМ
 class EventsCcm(Base):
-
     __tablename__ = 'events_ccm'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -73,7 +73,6 @@ class EventsCcm(Base):
     indexes_events_on_site = Column(BigInteger, nullable=True)
     times_events = Column(Text, nullable=True)
 
-
     __table_args__ = (
         # PrimaryKeyConstraint('names'),
         UniqueConstraint("names", "dates_year_mon_day", name=f'Uniq_{__tablename__}'),
@@ -83,7 +82,6 @@ class EventsCcm(Base):
 
 # События Владимир
 class EventsVladimir(Base):
-
     __tablename__ = 'events_vladimir'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -99,7 +97,6 @@ class EventsVladimir(Base):
     indexes_events_on_site = Column(BigInteger, nullable=True)
     # times_events = Column(Text, nullable=True)
 
-
     __table_args__ = (
         UniqueConstraint("names", "dates_year_mon_day", name=f'Uniq_{__tablename__}'),
     )
@@ -107,7 +104,6 @@ class EventsVladimir(Base):
 
 # События Владимир
 class ExpectedEventsVladimir(Base):
-
     __tablename__ = 'expected_events_vladimir'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -121,7 +117,6 @@ class ExpectedEventsVladimir(Base):
 
 # Афиша Владимир
 class AfishEventsVladimir(Base):
-
     __tablename__ = 'afish_events_vladimir'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -136,7 +131,6 @@ class AfishEventsVladimir(Base):
 
 # События ЦЕХ
 class EventsBarZeh(Base):
-
     __tablename__ = 'events_bar_zeh'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -157,7 +151,6 @@ class EventsBarZeh(Base):
 
 # События ЦЕХ ВК
 class ЕventsVkBarZeh(Base):
-
     __tablename__ = 'events_vk_bar_zeh'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -178,7 +171,6 @@ class ЕventsVkBarZeh(Base):
 
 # Обратная связь
 class FeedbacksBot(Base):
-
     __tablename__ = 'feedbacks_bot'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -189,13 +181,12 @@ class FeedbacksBot(Base):
     feedback_time = Column(Text, nullable=True)
 
     __table_args__ = (
-        Index(f'index_{__tablename__}', "user_id"), # Index для ускорения поиска по базе
+        Index(f'index_{__tablename__}', "user_id"),  # Index для ускорения поиска по базе
     )
 
 
 # Действия юзера
 class UsersActions(Base):
-
     __tablename__ = 'users_actions'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -207,9 +198,8 @@ class UsersActions(Base):
     platform = Column(Text, nullable=False)
 
     __table_args__ = (
-        Index(f'index_{__tablename__}', "user_id"), # Index для ускорения поиска по базе
+        Index(f'index_{__tablename__}', "user_id"),  # Index для ускорения поиска по базе
     )
-
 
 # from sqlalchemy.orm import sessionmaker
 # Session = sessionmaker(bind=engine)
