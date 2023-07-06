@@ -14,3 +14,4 @@ flake8==6.0.0
 pytest==7.3.1
 vk-api==11.9.9
 alembic==1.9.0
+black==23.3.0
