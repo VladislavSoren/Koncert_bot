@@ -1,14 +1,10 @@
 from time import strftime, localtime
 import os
 
-import pandas as pd
 from dotenv import load_dotenv, find_dotenv
 import vk_api
 import re
 import datetime
-import warnings
-from calendar_bot.DB_functions import get_table, create_table
-from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 
 import warnings
 warnings.filterwarnings('ignore')

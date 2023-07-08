@@ -1,8 +1,8 @@
 import time
 import datetime
 import requests
-from calendar_bot.DB_functions import get_dates_with_future_events, get_rows_by_date, drop_string_by_name
-from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
+from db.DB_functions import get_dates_with_future_events, get_rows_by_date, drop_string_by_name
+from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 
 
 def delete_events_with_bad_urls():

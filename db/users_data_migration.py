@@ -8,8 +8,8 @@ from sqlalchemy.orm import (
     Session,
 )
 
-from db_config import DB_URL, DB_ECHO
-from db_scheme import UsersVladimir
+from db.db_config import DB_URL, DB_ECHO
+from db.db_scheme import UsersVladimir
 
 engine = create_engine(
     url=DB_URL,

@@ -1,7 +1,4 @@
 #!/usr/bin/python3
-from dotenv import load_dotenv, find_dotenv
-import os
-import logging
 
 import calendar_bot.telegramcalendar as telegramcalendar
 import calendar_bot.utils as utils
@@ -14,13 +11,13 @@ from aiogram import Bot, Dispatcher, executor, types
 from aiogram.dispatcher import FSMContext
 from aiogram.dispatcher.filters.state import State, StatesGroup
 from aiogram.contrib.fsm_storage.memory import MemoryStorage
-from aiogram.types import ParseMode, ReplyKeyboardRemove, InlineKeyboardMarkup, InlineKeyboardButton
-from aiogram.utils.deep_linking import get_start_link, decode_payload, _create_link
+from aiogram.types import ParseMode
+from aiogram.utils.deep_linking import get_start_link, decode_payload
 
 # Конфиденциальные данные
-from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
+from db.db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 # Функции работы с БД
-from calendar_bot.DB_functions import *
+from db.DB_functions import *
 from datetime import datetime
 
 # Параметры логирования

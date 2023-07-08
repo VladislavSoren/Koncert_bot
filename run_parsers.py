@@ -3,11 +3,10 @@ import time
 
 import parser_CCM
 import parser_vladimirkoncert
-import parser_bar_zeh
 
 # Конфиденциальные данные
-from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
-from calendar_bot.DB_functions import get_table_size
+from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
+from db.DB_functions import get_table_size
 
 
 while True:

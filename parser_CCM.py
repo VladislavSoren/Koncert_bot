@@ -1,12 +1,7 @@
-import sys
-
-from calendar_bot.DB_functions import insert_table_to_DB
+from db.DB_functions import insert_table_to_DB
 # Конфиденциальные данные
-from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
+from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 
-from dotenv import load_dotenv, find_dotenv
-import os
-import time
 import datetime
 import pandas as pd
 

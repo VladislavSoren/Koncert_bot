@@ -3,12 +3,9 @@
 from threading import Thread
 
 import requests
-from dotenv import load_dotenv, find_dotenv
-import os
 import time
 import re
 
-from selenium import webdriver
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
@@ -18,8 +15,8 @@ import pandas as pd
 from bs4 import BeautifulSoup
 
 # Конфиденциальные данные
-from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
-from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB, get_table_size
+from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
+from db.DB_functions import drop_table, create_table, insert_table_to_DB, get_table_size
 
 import logging
 import datetime

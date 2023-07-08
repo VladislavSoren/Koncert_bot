@@ -3,8 +3,6 @@ import pytest
 import parser_vk_bar_zeh
 
 # Конфиденциальные данные
-from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
-from calendar_bot.DB_functions import get_table
 
 # Парсим информацию постов, с текущим состоянием парсера
 checking_list = parser_vk_bar_zeh.get_posts_inf(2)

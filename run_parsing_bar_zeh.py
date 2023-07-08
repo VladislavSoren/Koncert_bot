@@ -1,8 +1,6 @@
 import logging
-import os
 import time
 
-from calendar_bot.DB_functions import create_table
 from parser_bar_zeh import get_inf_all_events
 
 from dotenv import load_dotenv, find_dotenv

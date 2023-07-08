@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 #from telegram import InlineKeyboardButton, InlineKeyboardMarkup,ReplyKeyboardRemove
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardRemove
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 import asyncio
 import calendar
 import calendar_bot.messages as messages
@@ -9,8 +9,8 @@ import calendar_bot.utils as utils
 import datetime
 
 # Конфиденциальные данные
-from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
-from calendar_bot.DB_functions import get_dates_with_events
+from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
+from db.DB_functions import get_dates_with_events
 
 
 def create_callback_data(action, year, month, day):

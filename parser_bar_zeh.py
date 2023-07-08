@@ -1,11 +1,8 @@
-from dotenv import load_dotenv, find_dotenv
-import os
 import time
 import re
 import logging
 import datetime
 
-from selenium import webdriver
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
@@ -13,13 +10,12 @@ from selenium.webdriver.common.by import By
 import pandas as pd
 
 from bs4 import BeautifulSoup
-from selenium.webdriver.common.action_chains import ActionChains
 
-from calendar_bot.DB_functions import drop_table, create_table, insert_table_to_DB
+from db.DB_functions import insert_table_to_DB
 # Конфиденциальные данные
-from db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
+from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 
-from parsers.functions_secondary import create_driver, get_parsing_indexes
+from parsers.functions_secondary import create_driver
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",
