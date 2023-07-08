@@ -1,0 +1,16 @@
+# Use postgres/example user/password credentials
+version: "3.9"
+
+services:
+  app:
+    build:
+      dockerfile: ./Dockerfile
+      context: ./
+    environment:
+      TG_ADMIN_TOKEN: ${TG_ADMIN_TOKEN}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://username:passwd@pg:5432/blog

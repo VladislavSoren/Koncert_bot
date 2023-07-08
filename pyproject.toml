@@ -3,7 +3,6 @@ name = "koncert-bot"
 version = "0.1.0"
 description = ""
 authors = ["Soren <vlad1998ss@mail.ru>"]
-readme = "README.md"
 
 
 [tool.poetry.dependencies]

@@ -2,6 +2,18 @@
 version: "3.9"
 
 services:
+  app:
+    build:
+      dockerfile: ./Dockerfile
+      context: ./
+    environment:
+      TG_ADMIN_TOKEN: ${TG_ADMIN_TOKEN}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: pg
+      DB_PORT: 5432
+#      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://${DB_USER}:${DB_PASSWORD}@pg:5432/${DB_NAME}
 
   pg:
     image: postgres
