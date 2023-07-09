@@ -1,0 +1,390 @@
+
+# Подключаем потоки
+from threading import Thread
+
+import requests
+import time
+import re
+
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.by import By
+
+import pandas as pd
+
+from bs4 import BeautifulSoup
+
+# Конфиденциальные данные
+from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
+from db.DB_functions import drop_table, create_table, insert_table_to_DB, get_table_size
+
+import logging
+import datetime
+
+from log_pars_config import parsing_logger
+from parsers.functions_secondary import create_driver, get_parsing_indexes, log_time
+
+# Параметры логирования
+logging.basicConfig(filename="py_log.log",
+                    filemode="w",
+                    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+                    level=logging.INFO)
+
+# Функция получения имён и дат с главной афиши по fullXpath блока
+def get_names_dates_main_page(driver, fullXpath):
+    names_events = []
+    dates_events = []
+
+    product_html = WebDriverWait(driver, 60).until(
+        EC.presence_of_element_located((By.XPATH, fullXpath))  # This is a dummy element
+    )
+
+    product_html = product_html.get_attribute("innerHTML")
+    soup_events = BeautifulSoup(product_html, 'html.parser')
+    obj_names_events = soup_events.find_all('div', class_='title-text7')
+    obj_dates_events = soup_events.find_all('h5', class_='date-index-shows')
+    for obj_name_event, obj_date_events in zip(obj_names_events, obj_dates_events):
+        names_events.append(obj_name_event.text)
+
+        # Если дата начмнается с 0, то убираем его
+        date_str = obj_date_events.text
+        if date_str[0] == '0':
+            date_str = date_str[1:]
+        dates_events.append(date_str)
+    return names_events, dates_events
+
+
+# Функция получения словаря информации о конкретном событии
+def get_inf_one_event_dict(soup_obj, base_site_path):
+    inf_dict = {}
+
+    # Париснг ссылки постера события
+    try:
+        prod_img = soup_obj.find_all('img', class_='show-image')[0]['src']
+        url_photo = base_site_path + prod_img
+        inf_dict['img'] = url_photo
+
+        # Проверяем полученную ссылку на палёность
+        if requests.head(url_photo).status_code != 200:
+            inf_dict['img'] = 'Bad'
+    except:
+        inf_dict['img'] = 'None'
+
+    # Париснг ссылки на покупку билета
+    try:
+        prod_payment_link = soup_obj.find_all('a', class_='btn-zakaz')[0]['href']
+        url_payment_link = base_site_path + prod_payment_link
+        inf_dict['payment_link'] = url_payment_link
+
+        # Проверяем полученную ссылку на палёность
+        if requests.head(url_payment_link).status_code != 200:
+            inf_dict['payment_link'] = 'Bad'
+    except:
+        inf_dict['payment_link'] = 'None'
+
+
+
+    try:
+        prod_name = soup_obj.find_all('div', class_='header-cart')[0].text
+        inf_dict['name'] = prod_name.replace("\n", "")
+    except:
+        inf_dict['name'] = 'None'
+    try:
+        inf_dict['place'] = soup_obj.find_all('div', class_='place-cart')[0].text
+    except:
+        inf_dict['place'] = 'None'
+    try:
+        prod_timedate = soup_obj.find_all('div', class_='date-entertem')[0].text
+        timedates_clean = [i for i in prod_timedate.split('\n') if i != '']
+        inf_dict['date_day_mon'] = timedates_clean[0]
+        inf_dict['time_event'] = timedates_clean[1]
+    except:
+        inf_dict['date_day_mon'] = 'None'
+        inf_dict['time_event'] = 'None'
+    try:
+        inf_dict['full_date'] = soup_obj.find_all('div', class_='date-entertem')[0]['content'][:10]
+        date_y_m_d = datetime.datetime.strptime(inf_dict['full_date'], '%Y-%m-%d')
+        inf_dict['date_year'] = str(date_y_m_d.year)
+    except:
+        inf_dict['full_date'] = 'None'
+        inf_dict['date_year'] = 'None'
+    try:
+        inf_dict['description'] = soup_obj.find_all('div', class_='decription-cart')[0].text
+    except:
+        inf_dict['description'] = 'None'
+
+
+    return inf_dict
+
+
+def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i, target_table_in_DB,
+                                 stop_process = None):
+
+    global_parsing_time = time.time()
+
+    # Списки для записи в базу
+    dates_year = []
+    urls_payments = []
+    urls_images = []
+    names = []
+    places = []
+    descriptions = []
+    dates_year_mon_day = []
+    dates_day_mon = []
+    times_events = []
+
+    # Списки для записи исключений
+    indexes_pages_except_not_inter = []
+    indexes_pages_exception_click_inter = []
+    indexes_pages_exception_no_elem = []
+    indexes_good_pages = []
+
+    # Создание основного и бдуждающего драйвера, конфигурирование основного
+    driver_main_copy = create_driver()
+    driver_main_copy.get(website)
+    driver_2 = create_driver()
+
+    # Производим парсинг постеров по выданным индексам для данного бота
+    for number_of_event in range(start_i, end_i):
+
+        start_poster_pars_time = time.time()
+
+        if (stop_process == bot_i) or (stop_process == 'stop_all'):
+            print(f'!!!!!!!___b_{bot_i} ОСТАНОВЛЕН!!!')
+            break
+
+        # Формируем путь к фрейму с данными (из-за кривой разметки путей несколько)
+        # /html/body/div[4]/div/div/div/div[3]/div/div[26]/div[2]/a
+        XPATH_1 = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / a'
+        XPATH_2 = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / div / a[1]'
+
+        # Ищем элементы по заданному пути
+        try:
+            # find_site = driver_main_copy.find_element(By.XPATH, value=XPATH_1)
+            wait = WebDriverWait(driver_main_copy, 10)
+            find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_1)))
+        except:
+            try:
+                # find_site = driver_main_copy.find_element(By.XPATH, value=XPATH_2)
+                wait = WebDriverWait(driver_main_copy, 10)
+                find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
+            except Exception as e:
+                print(e)
+                if 'no such elemen' in e.msg:
+                    indexes_pages_exception_no_elem.append(number_of_event)
+                    logging.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
+                    if len(indexes_pages_exception_no_elem) > 5:
+                        break
+                continue # К следующему постеру
+
+        try:
+            # Нажимаем на элемент
+            find_site.click()
+        except:
+            try:
+                # find_site = driver_main_copy.find_element(By.XPATH, value=XPATH_2) # Часто наблюдается сбой
+                wait = WebDriverWait(driver_main_copy, 10)
+                find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
+                find_site.click()
+            except:
+                logging.info(f'PIZDOS WITH A LINK in the bot {bot_i} {number_of_event}')
+                continue  # К следующему постеру
+
+        # Открываем URL
+        driver_2.get(find_site.parent.current_url)
+        driver_main_copy.execute_script("window.history.go(-1)")
+
+        try:
+            # Ищем элементы по заданному пути
+            product_html = WebDriverWait(driver_2, 10).until(
+                EC.presence_of_element_located((By.XPATH, "/html/body/div[3]/div/div/div/div[3]"))  # This is a dummy element
+            )
+            # Получаем источник содержимого элемента (innerHTML - атрибут)
+            product_html = product_html.get_attribute("innerHTML")
+            # Получаем объект, представляющий собой вложенную структуру данных html
+            soup = BeautifulSoup(product_html, 'html.parser')
+            # Получаем словарь информации о конкретном событии
+            inf_dict = get_inf_one_event_dict(soup, base_site_path)
+
+            time.sleep(1)
+        except Exception as e:
+            print(e)
+            if 'element not interactable: element has zero size' in e.msg:
+                indexes_pages_except_not_inter.append(number_of_event)
+                logging.warning(f"{indexes_pages_except_not_inter} : {e.msg}")
+            elif 'element click intercepted' in e.msg:
+                indexes_pages_exception_click_inter.append(number_of_event)
+                logging.warning(f"{indexes_pages_exception_click_inter} : {e.msg}")
+            elif 'no such elemen' in e.msg:
+                indexes_pages_exception_no_elem.append(number_of_event)
+                logging.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
+                if len(indexes_pages_exception_no_elem) > 5:
+                    break
+            continue  # К следующему постеру
+
+        # Аппендим данные
+        dates_year.append(inf_dict['date_year'])
+        dates_year_mon_day.append(inf_dict['full_date'])
+        names.append(inf_dict['name'])
+        dates_day_mon.append(inf_dict['date_day_mon'])
+        times_events.append(inf_dict['time_event'])
+        places.append(inf_dict['place'])
+        descriptions.append(inf_dict['description'])
+        urls_images.append(inf_dict['img'])
+        urls_payments.append(inf_dict['payment_link'])
+        indexes_good_pages.append(number_of_event)
+
+    driver_2.close()
+    driver_2.quit()
+    driver_main_copy.close()
+    driver_main_copy.quit()
+
+    events_inf_table = pd.DataFrame(data={
+        'dates_year' : dates_year,
+        'dates_year_mon_day': dates_year_mon_day,
+        'names': names,
+        'dates_day_mon': dates_day_mon,
+        'times_events': times_events,
+        'places': places,
+        'descriptions': descriptions,
+        'urls_images': urls_images,
+        'urls_payments': urls_payments,
+        'indexes_events_on_site': indexes_good_pages,
+    })
+
+    insert_table_to_DB(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
+
+    # Фиксируем полное время парсинга и занесения в БД
+    logging.info(f"all parsing time in bot {bot_i}: {time.time() - global_parsing_time}")
+
+    return inf_dict
+
+
+# Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
+@log_time(logger=parsing_logger, description='all_events')
+def get_inf_all_events(website, base_site_path, target_table_in_DB):
+
+    # Global time
+    time_pars_global = time.time()
+
+    driver = create_driver()
+    driver.get(website)
+
+    # Находим общее кол-во постеров на странице
+    all_posters = WebDriverWait(driver, 60).until(
+        EC.presence_of_element_located((By.XPATH, "/html/body/div[4]/div/div/div/div[3]/div"))  # This is a dummy element
+    )
+    all_posters_html = all_posters.get_attribute("innerHTML")
+    all_posters_soup = BeautifulSoup(all_posters_html, 'html.parser')
+    str_content = str(all_posters_soup)
+    number_of_posters = len(re.findall(r'box one-fours', str_content))
+
+    logging.info(f"count of posters on site - {number_of_posters}")
+
+    # Гиперпараметры для многопоточного парсинга
+    count_of_bots = 3 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    parsing_indexes = get_parsing_indexes(1, number_of_posters+1, count_of_bots)
+    # parsing_indexes = get_parsing_indexes(35, 40, count_of_bots)
+
+# Потоки
+    # Формирование группы потоков
+    Threads_VK = [Thread(target=get_inf_dict_event_from_page, args=(website, base_site_path,
+                                                        bot_i,
+                                                        parsing_indexes[bot_i],
+                                                        parsing_indexes[bot_i + 1],
+                                                        target_table_in_DB))
+                  for bot_i in range(count_of_bots)
+                  ]
+
+    # .........Запускаем потоки (начинаем нормализацию).........
+    for t in Threads_VK:
+        t.start()
+
+    # Проверяем живы ли потоки
+    for t in Threads_VK:
+        if t.is_alive():
+            logging.info(f'Thread №{t} ALIVE')
+        else:
+            logging.info(f'Thread №{t} DEAD')
+
+    # .................Ждём завершения всех потоков
+    for t in Threads_VK:
+        t.join()
+
+    # .................Проверяем завершение всех потоков
+    for t in Threads_VK:
+        if t.is_alive():
+            logging.info(f'Thread №{t} ALIVE')
+        else:
+            logging.info(f'Thread №{t} DEAD')
+
+    # Закрываем драйвера
+    driver.close()
+    driver.quit()
+
+    # Логгируем кол-во событий в базе ДО парсинга и время парсинга
+    table_size_before_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
+
+    return 'Ready'
+
+
+@log_time(logger=parsing_logger, description='expected_and_afish events')
+def get_inf_expected_and_afish(website, expected_events, afish_events):
+
+    driver = create_driver()
+
+    # Конфигурируем драйвер
+    driver.get(website)
+
+    # Формируем таблицы с информацией об ожидаемых и афишных событиях
+    fullXpath_expected_events = "/html/body/div[4]/div[1]/div/div[3]/div[3]"
+    names_expected_events, dates_expected_events = get_names_dates_main_page(driver,
+                                                                             fullXpath_expected_events,)
+    df_expected_events = pd.DataFrame(data={'names' : names_expected_events, 'dates_day_mon' : dates_expected_events})
+
+    fullXpath_afish_events = "/html/body/div[4]/div[1]/div/div[3]/div[4]"
+    names_afish_events, dates_afish_events = get_names_dates_main_page(driver,
+                                                                       fullXpath_afish_events,)
+    df_afish_events = pd.DataFrame(data={'names' : names_afish_events, 'dates_day_mon' : dates_afish_events})
+
+    # Заносим информацию по всем блокам в БД
+    try:
+        drop_table(DB_NAME, expected_events, USER, PASSWORD, HOST, PORT)
+        drop_table(DB_NAME, afish_events, USER, PASSWORD, HOST, PORT)
+    except:
+        pass
+    finally:
+        create_table(DB_NAME, expected_events, df_expected_events, USER, PASSWORD, HOST, PORT)
+        create_table(DB_NAME, afish_events, df_afish_events, USER, PASSWORD, HOST, PORT)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

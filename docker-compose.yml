@@ -12,8 +12,8 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_HOST: pg
-      DB_PORT: 5432
-#      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://${DB_USER}:${DB_PASSWORD}@pg:5432/${DB_NAME}
+      DB_PORT: ${DB_PORT}
+#      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://${DB_USER}:${DB_PASSWORD}@pg:${DB_PORT}/${DB_NAME}
 
   pg:
     image: postgres
@@ -23,9 +23,18 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       PGDATA: /var/lib/postgresql/data/pgdata
     ports:
-      - "${DB_PORT}:5432"
+      - "${DB_PORT_OUT}:${DB_PORT}"
     volumes:
       - db-data:/var/lib/postgresql/data
+
+  parsers:
+    build: ./parsers_container
+    environment:
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: pg
+      DB_PORT: ${DB_PORT}
 
 volumes:
   db-data:
