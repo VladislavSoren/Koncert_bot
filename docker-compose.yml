@@ -7,13 +7,13 @@ services:
       dockerfile: ./Dockerfile
       context: ./
     environment:
-      TG_ADMIN_TOKEN: ${TG_ADMIN_TOKEN}
+      TG_ADMIN_TOKEN: ${TG_PROD_TOKEN}
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_HOST: pg
       DB_PORT: ${DB_PORT}
-#      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://${DB_USER}:${DB_PASSWORD}@pg:${DB_PORT}/${DB_NAME}
+  #      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://${DB_USER}:${DB_PASSWORD}@pg:${DB_PORT}/${DB_NAME}
 
   pg:
     image: postgres
@@ -29,6 +29,15 @@ services:
 
   parsers:
     build: ./parsers_container
+    environment:
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: pg
+      DB_PORT: ${DB_PORT}
+
+  db_checker:
+    build: ./db_checker_container
     environment:
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
