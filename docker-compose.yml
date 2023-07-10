@@ -6,6 +6,9 @@ services:
     build:
       dockerfile: ./Dockerfile
       context: ./
+    restart: "always"
+    depends_on:
+      - pg
     environment:
       TG_ADMIN_TOKEN: ${TG_PROD_TOKEN}
       DB_NAME: ${DB_NAME}
@@ -17,6 +20,7 @@ services:
 
   pg:
     image: postgres
+    restart: "always"
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
@@ -28,7 +32,10 @@ services:
       - db-data:/var/lib/postgresql/data
 
   parsers:
+    restart: "always"
     build: ./parsers_container
+    depends_on:
+      - pg
     environment:
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
@@ -37,7 +44,10 @@ services:
       DB_PORT: ${DB_PORT}
 
   db_checker:
+    restart: "always"
     build: ./db_checker_container
+    depends_on:
+      - pg
     environment:
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
