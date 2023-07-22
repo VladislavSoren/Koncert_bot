@@ -23,3 +23,6 @@ coverage.xml
 *.xlsx
 *.csv
 *.md
+.github
+db_checker_container/
+parsers_container/
