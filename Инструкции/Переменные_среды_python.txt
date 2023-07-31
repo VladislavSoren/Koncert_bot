@@ -1,0 +1,6 @@
+
+
+
+
+Flask session – сессии и сеансы и порядок работы:
+https://pythonpip.ru/flask/flask-session-sessii-i-seansy-i-poryadok-raboty
