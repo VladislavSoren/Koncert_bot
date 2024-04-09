@@ -1,0 +1,2 @@
+docker cp ./dump.csv koncert_bot-pg-1:/docker-entrypoint-initdb.d/dump.csv
+docker exec -it koncert_bot-pg-1 psql -U postgres_user -d postgres -c "\copy users_vladimir  FROM '/docker-entrypoint-initdb.d/dump.csv' DELIMITER ',' CSV HEADER;"
