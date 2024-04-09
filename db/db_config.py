@@ -3,7 +3,7 @@ import os
 
 # Конфиденциальные данные
 load_dotenv(find_dotenv())  # погрузка .env
-API_TOKEN = os.getenv('TG_DEV_TOKEN')
+API_TOKEN = os.getenv('TG_TOKEN')
 DB_NAME = os.getenv('DB_NAME')
 USER = os.getenv('DB_USER')
 PASSWORD = os.getenv('DB_PASSWORD')
