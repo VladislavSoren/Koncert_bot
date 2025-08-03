@@ -2,6 +2,8 @@ FROM python:3.10.6-bullseye
 
 WORKDIR /app
 
+RUN apt-get update && apt-get install -y netcat
+
 RUN pip install --upgrade pip "poetry==1.5.1"
 RUN poetry config virtualenvs.create false --local
 
