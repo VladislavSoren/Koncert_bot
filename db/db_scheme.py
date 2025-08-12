@@ -4,9 +4,6 @@ from sqlalchemy import PrimaryKeyConstraint, UniqueConstraint, Index
 from sqlalchemy.orm import declarative_base
 # from sqlalchemy.schema import Index
 
-import os
-from dotenv import load_dotenv, find_dotenv
-
 from sqlalchemy.dialects.postgresql import UUID
 import uuid
 

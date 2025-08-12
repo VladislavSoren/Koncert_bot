@@ -30,6 +30,10 @@ logging.basicConfig(filename="py_log.log",
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
 
+# constants
+NUMBER_OF_BOTS = 1
+
+
 # Функция получения имён и дат с главной афиши по fullXpath блока
 def get_names_dates_main_page(driver, fullXpath):
     names_events = []
@@ -146,8 +150,6 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 
     # Производим парсинг постеров по выданным индексам для данного бота
     for number_of_event in range(start_i, end_i):
-
-        start_poster_pars_time = time.time()
 
         if (stop_process == bot_i) or (stop_process == 'stop_all'):
             print(f'!!!!!!!___b_{bot_i} ОСТАНОВЛЕН!!!')
@@ -282,9 +284,8 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     logging.info(f"count of posters on site - {number_of_posters}")
 
     # Гиперпараметры для многопоточного парсинга
-    count_of_bots = 3 #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    parsing_indexes = get_parsing_indexes(1, number_of_posters+1, count_of_bots)
-    # parsing_indexes = get_parsing_indexes(35, 40, count_of_bots)
+    parsing_indexes = get_parsing_indexes(1, number_of_posters+1, NUMBER_OF_BOTS)
+    # parsing_indexes = get_parsing_indexes(35, 40, NUMBER_OF_BOTS)
 
 # Потоки
     # Формирование группы потоков
@@ -293,7 +294,7 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
                                                         parsing_indexes[bot_i],
                                                         parsing_indexes[bot_i + 1],
                                                         target_table_in_DB))
-                  for bot_i in range(count_of_bots)
+                  for bot_i in range(NUMBER_OF_BOTS)
                   ]
 
     # .........Запускаем потоки (начинаем нормализацию).........
@@ -321,9 +322,6 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     # Закрываем драйвера
     driver.close()
     driver.quit()
-
-    # Логгируем кол-во событий в базе ДО парсинга и время парсинга
-    table_size_before_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
 
     return 'Ready'
 

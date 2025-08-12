@@ -5,12 +5,10 @@ services:
       context: ./
     restart: "always"
     depends_on:
-      - pg
+      pg:
+        condition: service_healthy
     environment:
-      TG_TOKEN: ${TG_TOKEN}
-      DB_NAME: ${DB_NAME:-koncert}
-      DB_USER: ${DB_USER:-koncert}
-      DB_PASSWORD: ${DB_PASSWORD:-koncert}
+      RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
       DB_HOST: ${DB_HOST:-pg}
       DB_PORT: ${DB_PORT:-5432}
 
@@ -18,9 +16,9 @@ services:
     image: postgres:13
     # restart: "always"
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-koncert}
+      POSTGRES_USER: ${DB_USER:-koncert}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-koncert}
       PGDATA: /var/lib/postgresql/data/pgdata
     ports:
       - "${DB_PORT_OUT}:${DB_PORT}"
@@ -28,7 +26,7 @@ services:
       - db-data:/var/lib/postgresql/data
 
   parsers:
-    restart: "always"
+    # restart: "always"
     build: ./parsers_container
     depends_on:
       - pg

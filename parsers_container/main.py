@@ -1,3 +1,7 @@
+import sys
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 import logging
 import time
 
@@ -10,19 +14,21 @@ from db.DB_functions import get_table_size
 
 
 while True:
+    logging.info("Start")
+    print('123123123')
 
 # БЛОК ПАРСИНГА ЦКМ
-    website_all_events = 'https://vgso.ru/?menu=concert&group=704'
-    base_site_path = 'https://vgso.ru'
-    target_table_in_DB = 'events_ccm'
+    # website_all_events = 'https://vgso.ru/?menu=concert&group=704'
+    # base_site_path = 'https://vgso.ru'
+    # target_table_in_DB = 'events_ccm'
 
-    table_size_before_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
-    _ = parser_CCM.get_inf_all_events(website_all_events, base_site_path, target_table_in_DB)
+    # table_size_before_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    # _ = parser_CCM.get_inf_all_events(website_all_events, base_site_path, target_table_in_DB)
 
-    table_size_after_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
-    logging.info(f"events_ccm size before parsing - {table_size_before_pars}")
-    logging.info(f"events_ccm size after parsing - {table_size_after_pars}")
-    time.sleep(1)
+    # table_size_after_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    # logging.info(f"events_ccm size before parsing - {table_size_before_pars}")
+    # logging.info(f"events_ccm size after parsing - {table_size_after_pars}")
+    # time.sleep(1)
 # //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
