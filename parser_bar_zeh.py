@@ -15,7 +15,7 @@ from db.DB_functions import insert_table_to_DB
 # Конфиденциальные данные
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 
-from parsers.functions_secondary import create_driver
+from parsers.tools import create_driver
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",

@@ -1,29 +1,64 @@
 SHELL := /bin/bash
 
-DOCKER_COMPOSE_MAIN=docker-compose.yml
+.PHONY: install_python create_env sync_all clean_env init_env run_service run_parsers
+
+DOCKER_COMPOSE_MAIN = docker-compose.yml
 ENV_FILE ?= ./conf/container.env
-DOCKER_COMPOSE_MAIN_CMD=docker compose -f $(DOCKER_COMPOSE_MAIN) --env-file ${ENV_FILE}
-VENV_DIR=.venv
+DOCKER_COMPOSE_MAIN_CMD = docker compose -f $(DOCKER_COMPOSE_MAIN) --env-file ${ENV_FILE}
+VENV_DIR = .venv
 
-create_env:  ## Подготовить виртуальное окружение
-	@python3.10 -m venv $(VENV_DIR)
+# Путь к интерпретатору в виртуальном окружении
+VENV_PYTHON = $(VENV_DIR)/bin/python
+VENV_PIP = $(VENV_DIR)/bin/pip
 
-sync_all:  ## Установить все зависимости проекта
-	@poetry install --no-root --no-ansi --only main
 
-clean_env: ## Удалить окружение, контейнеры, убрать pre-commit hooks
+# Установка Python и необходимых пакетов
+install_python:
+	sudo apt update
+	sudo apt install -y python3.10 python3.10-venv python3.10-distutils python3.10-dev
+
+# Подготовить виртуальное окружение
+create_env: clean_env install_python
+	@echo "🔹 Создаём виртуальное окружение..."
+	python3.10 -m venv $(VENV_DIR) --without-pip || \
+		(python3.10 -m venv $(VENV_DIR) --without-pip && true)
+	@echo "🔹 Устанавливаем pip вручную..."
+	@if [ ! -f "$(VENV_PYTHON)" ]; then \
+		echo "❌ Ошибка: виртуальное окружение не создано"; \
+		exit 1; \
+	fi
+	@curl https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py || \
+		wget https://bootstrap.pypa.io/get-pip.py -O /tmp/get-pip.py
+	$(VENV_PYTHON) /tmp/get-pip.py --quiet
+	@rm -f /tmp/get-pip.py
+	@echo "✅ Виртуальное окружение и pip установлены."
+
+# Установить зависимости через poetry
+sync_all: create_env
+	@echo "🔹 Устанавливаем зависимости через poetry..."
+	@if ! command -v poetry &> /dev/null; then \
+		echo "⚠️ poetry не установлен. Устанавливаем..."; \
+		$(VENV_PIP) install --quiet poetry; \
+	fi
+	$(VENV_PYTHON) -m poetry install --no-root --only main --no-ansi
+
+# Очистка
+clean_env:
+	@echo "🔸 Удаляем виртуальное окружение..."
 	@rm -rf $(VENV_DIR)
 
-init_env: clean_env create_env sync_all  ## Подготовить локальное окружение
+# Полная инициализация
+init_env: clean_env create_env sync_all
+	@echo "✅ Локальное окружение готово к работе!"
 
+# Запуск сервиса
 run_service:
-	 ${DOCKER_COMPOSE_MAIN_CMD} up app -d --build
+	$(DOCKER_COMPOSE_MAIN_CMD) up app -d --build
 
+# Запуск парсеров
 run_parsers:
-	 ${DOCKER_COMPOSE_MAIN_CMD} up parsers -d --build
+	$(DOCKER_COMPOSE_MAIN_CMD) up parsers -d --build
 
-install_python:
-	 brew install python@3.10  
-
+# Поддержка help и т.п.
 %:
 	@:

@@ -22,7 +22,7 @@ import logging
 import datetime
 
 from log_pars_config import parsing_logger
-from parsers.functions_secondary import create_driver, get_parsing_indexes, log_time
+from parsers.tools import create_driver, get_parsing_indexes, log_time
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",

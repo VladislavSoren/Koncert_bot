@@ -27,3 +27,4 @@ coverage.xml
 .github
 db_checker_container/
 parsers_container/
+parsers/Parsing.ipynb

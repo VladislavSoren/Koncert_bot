@@ -1,12 +1,11 @@
 services:
   app:
-    build:
-      dockerfile: ./Dockerfile
+    build: 
+      dockerfile: ./ci/app/Dockerfile
       context: ./
     restart: "always"
     depends_on:
-      pg:
-        condition: service_healthy
+      - pg
     environment:
       RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
       DB_HOST: ${DB_HOST:-pg}
@@ -27,19 +26,38 @@ services:
 
   parsers:
     # restart: "always"
-    build: ./parsers_container
+    build:
+      dockerfile: ./ci/parsers/Dockerfile
+      context: ./
     depends_on:
       - pg
     environment:
+      # Критически важные переменные окружения
+      TMPDIR: "/tmp"
+      PYTHONUNBUFFERED: "1"
+      CHROME_USER_DATA_DIR: "/tmp/chrome-profile"
+      DBUS_SESSION_BUS_ADDRESS: "/dev/null"
+      #
+      RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_HOST: ${DB_HOST:-pg}
       DB_PORT: ${DB_PORT}
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
+        reservations:
+          memory: 1024M
+    sysctls:
+      - net.core.somaxconn=1024
 
   db_checker:
-    restart: "always"
-    build: ./db_checker_container
+    # restart: "always"
+    build:
+      dockerfile: ./ci/db_checker/Dockerfile
+      context: ./
     depends_on:
       - pg
     environment:

@@ -7,7 +7,7 @@ import pandas as pd
 
 from selenium.webdriver.common.by import By
 from bs4 import BeautifulSoup
-from parsers.functions_secondary import create_driver, log_time
+from parsers.tools import create_driver, log_time
 from log_pars_config import parsing_logger
 
 

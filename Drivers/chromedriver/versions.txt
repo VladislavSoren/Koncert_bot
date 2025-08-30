@@ -1,7 +1,0 @@
-2023_06_23:
-Version 114.0.5735.133 in chrome
-ChromeDriver 114.0.5735.90 is downloaded
-
-2023_07_06:
-Version 114.0.5735.198 in chrome
-ChromeDriver 114.0.5735.90 is downloaded
