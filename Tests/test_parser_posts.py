@@ -1,6 +1,6 @@
 import json
 import pytest
-import parser_vk_bar_zeh
+import parsers.parser_vk_bar_zeh as parser_vk_bar_zeh
 
 # Конфиденциальные данные
 

@@ -31,7 +31,7 @@ logging.basicConfig(filename="py_log.log",
                     level=logging.INFO)
 
 # constants
-NUMBER_OF_BOTS = 1
+NUMBER_OF_BOTS = 3
 
 
 # Функция получения имён и дат с главной афиши по fullXpath блока

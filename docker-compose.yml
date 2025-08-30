@@ -52,6 +52,10 @@ services:
           memory: 1024M
     sysctls:
       - net.core.somaxconn=1024
+    volumes:
+      - .:/app
+    ports:
+      - "5678:5678"  # Порт отладки
 
   db_checker:
     # restart: "always"
