@@ -50,3 +50,14 @@ make run_parsers
 ```bash
 make run_parsers_debug
 ```
+
+## Запуск проверки базы
+- Продуктовй режим
+```bash
+make run_db_checker
+```
+
+- Режим дебага
+```bash
+make run_db_checker_debug
+```

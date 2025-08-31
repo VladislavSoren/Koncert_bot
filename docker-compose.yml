@@ -1,4 +1,5 @@
 services:
+  # Шаблоны
   parsers_base: &parsers_base_template
     # restart: "always"
     build:
@@ -30,7 +31,25 @@ services:
     volumes:
       - .:/app
 
+  db_checker_base: &db_checker_base_template
+    # restart: "always"
+    build:
+      dockerfile: ./ci/db_checker/Dockerfile
+      context: ./
+    depends_on:
+      - pg
+    environment:
+      RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: ${DB_HOST:-pg}
+      DB_PORT: ${DB_PORT}
+    volumes:
+      - .:/app
 
+
+  # Сервисы
   app:
     build: 
       dockerfile: ./ci/app/Dockerfile
@@ -56,7 +75,7 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
 
-      
+
   parsers:
     <<: *parsers_base_template
     command: python -u parsers/main.py
@@ -67,19 +86,17 @@ services:
       - "5678:5678"  # Порт отладки
     command: python -m debugpy --listen 0.0.0.0:5678 --wait-for-client parsers/main.py
 
+
   db_checker:
-    # restart: "always"
-    build:
-      dockerfile: ./ci/db_checker/Dockerfile
-      context: ./
-    depends_on:
-      - pg
-    environment:
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_HOST: ${DB_HOST:-pg}
-      DB_PORT: ${DB_PORT}
+    <<: *db_checker_base_template
+    command: python -u db_checker/main.py
+  
+  db_checker_debug:
+    <<: *db_checker_base_template
+    ports:
+      - "5678:5678"  # Порт отладки
+    command: python -m debugpy --listen 0.0.0.0:5678 --wait-for-client db_checker/main.py
+
 
 volumes:
   db-data:

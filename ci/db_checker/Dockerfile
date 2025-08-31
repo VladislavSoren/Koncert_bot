@@ -1,9 +1,9 @@
 FROM python:3.10.6-bullseye
 
+# Установка Python-зависимостей
 WORKDIR /app
-COPY requirements.txt /app
-RUN pip install -r requirements.txt
+COPY ./db_checker/requirements.txt ./db_checker/requirements.txt
+RUN pip install --no-cache-dir -r ./db_checker/requirements.txt
 
-COPY . /app
-
-CMD ["python", "main.py"]
+# Устанавливаем адаптер для отладки
+RUN pip install debugpy

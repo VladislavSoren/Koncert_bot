@@ -51,6 +51,7 @@ clean_env:
 init_env: clean_env create_env sync_all
 	@echo "✅ Локальное окружение готово к работе!"
 
+
 # Запуск сервиса
 run_service:
 	$(DOCKER_COMPOSE_MAIN_CMD) up app -d --build
@@ -61,6 +62,15 @@ run_parsers:
 
 run_parsers_debug:
 	$(DOCKER_COMPOSE_MAIN_CMD) up parsers_debug -d --build
+
+
+# Запуск проверки базы
+run_db_checker:
+	$(DOCKER_COMPOSE_MAIN_CMD) up db_checker -d --build
+
+run_db_checker_debug:
+	$(DOCKER_COMPOSE_MAIN_CMD) up db_checker_debug -d --build
+
 
 # Поддержка help и т.п.
 %:

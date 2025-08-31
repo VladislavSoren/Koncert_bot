@@ -18,9 +18,9 @@ logging.basicConfig(filename="log_check_events.log",
 
 # Строка с таблицами
 names_testable_tables = [
-    'events_bar_zeh ',
-    'events_ccm ',
-    'events_vladimir ',
+    'events_bar_zeh',
+    'events_ccm',
+    'events_vladimir',
 ]
 
 
