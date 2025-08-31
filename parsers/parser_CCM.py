@@ -1,4 +1,4 @@
-from db.DB_functions import insert_table_to_DB
+from db.tools import insert_table_to_DB
 # Конфиденциальные данные
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 

@@ -10,7 +10,7 @@ import datetime
 
 # Конфиденциальные данные
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
-from db.DB_functions import get_dates_with_events
+from db.tools import get_dates_with_events
 
 
 def create_callback_data(action, year, month, day):

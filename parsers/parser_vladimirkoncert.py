@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup
 
 # Конфиденциальные данные
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
-from db.DB_functions import drop_table, create_table, insert_table_to_DB, get_table_size
+from db.tools import drop_table, create_table, insert_table_to_DB, get_table_size
 
 import logging
 import datetime

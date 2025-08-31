@@ -1,8 +1,13 @@
+import sys
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 import logging
 import time
 import datetime
 import requests
-from db.DB_functions import get_dates_with_future_events, get_rows_by_date, drop_string_by_name
+
+from db.tools import get_dates_with_future_events, get_rows_by_date, drop_string_by_name
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 
 # Параметры логирования

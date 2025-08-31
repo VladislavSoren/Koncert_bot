@@ -8,9 +8,8 @@ import time
 import parser_CCM
 import parser_vladimirkoncert
 
-# Конфиденциальные данные
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
-from db.DB_functions import get_table_size
+from db.tools import get_table_size
 
 
 while True:
