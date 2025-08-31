@@ -29,6 +29,10 @@
 [![Build Stat](https://github.com/VladislavSoren/Koncert_bot/actions/workflows/checks.yml/badge.svg?branch=pytest_github_action)](https://github.com/VladislavSoren/Koncert_bot/actions/workflows/checks.yml)
 
 ## Запуск проекта
+Заменить в директории конфиг файлы в директории conf на реальные:
+- Скопировать файлы, убрав _example
+- Добавить токен и другие чувствительные данные, если нужно
+
 ```bash
 make run_service
 ```

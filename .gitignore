@@ -140,4 +140,10 @@ dmypy.json
 # Cython debug symbols
 cython_debug/
 
+# конфиги
+/conf/container.env
+/conf/container.ini
+/conf/local.ini
+
+# дополнительно
 sup_script.py
