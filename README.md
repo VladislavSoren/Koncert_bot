@@ -39,3 +39,14 @@ make run_service
 ## БД
 Доступна локально по адресу
 ```localhost:5432```
+
+## Запуск парсера
+- Продуктовй режим
+```bash
+make run_parsers
+```
+
+- Режим дебага
+```bash
+make run_parsers_debug
+```

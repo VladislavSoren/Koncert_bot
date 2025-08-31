@@ -72,5 +72,3 @@ RUN pip install --no-cache-dir -r ./parsers/requirements.txt
 
 # Устанавливаем адаптер для отладки
 RUN pip install debugpy
-
-CMD ["python", "-u", "-m", "debugpy", "--listen", "0.0.0.0:5678", "--wait-for-client", "parsers/main.py"]

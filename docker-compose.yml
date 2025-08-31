@@ -1,30 +1,5 @@
 services:
-  app:
-    build: 
-      dockerfile: ./ci/app/Dockerfile
-      context: ./
-    restart: "always"
-    depends_on:
-      - pg
-    environment:
-      RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
-      DB_HOST: ${DB_HOST:-pg}
-      DB_PORT: ${DB_PORT:-5432}
-
-  pg:
-    image: postgres:13
-    # restart: "always"
-    environment:
-      POSTGRES_DB: ${DB_NAME:-koncert}
-      POSTGRES_USER: ${DB_USER:-koncert}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-koncert}
-      PGDATA: /var/lib/postgresql/data/pgdata
-    ports:
-      - "${DB_PORT_OUT}:${DB_PORT}"
-    volumes:
-      - db-data:/var/lib/postgresql/data
-
-  parsers:
+  parsers_base: &parsers_base_template
     # restart: "always"
     build:
       dockerfile: ./ci/parsers/Dockerfile
@@ -54,8 +29,43 @@ services:
       - net.core.somaxconn=1024
     volumes:
       - .:/app
+
+
+  app:
+    build: 
+      dockerfile: ./ci/app/Dockerfile
+      context: ./
+    restart: "always"
+    depends_on:
+      - pg
+    environment:
+      RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
+      DB_HOST: ${DB_HOST:-pg}
+      DB_PORT: ${DB_PORT:-5432}
+
+  pg:
+    image: postgres:13
+    # restart: "always"
+    environment:
+      POSTGRES_DB: ${DB_NAME:-koncert}
+      POSTGRES_USER: ${DB_USER:-koncert}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-koncert}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "${DB_PORT_OUT}:${DB_PORT}"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+      
+  parsers:
+    <<: *parsers_base_template
+    command: python -u parsers/main.py
+
+  parsers_debug:
+    <<: *parsers_base_template
     ports:
       - "5678:5678"  # Порт отладки
+    command: python -m debugpy --listen 0.0.0.0:5678 --wait-for-client parsers/main.py
 
   db_checker:
     # restart: "always"

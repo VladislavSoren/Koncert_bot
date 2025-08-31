@@ -59,6 +59,9 @@ run_service:
 run_parsers:
 	$(DOCKER_COMPOSE_MAIN_CMD) up parsers -d --build
 
+run_parsers_debug:
+	$(DOCKER_COMPOSE_MAIN_CMD) up parsers_debug -d --build
+
 # Поддержка help и т.п.
 %:
 	@:
