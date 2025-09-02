@@ -8,13 +8,14 @@ import time
 import parser_CCM
 import parser_vladimirkoncert
 
+from conf.settings import BREAK_TIME_SEC
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 from db.tools import get_table_size
 
 
 while True:
     logging.info("Start")
-    print('123123123')
+    print('Parser has started!')
 
 # БЛОК ПАРСИНГА ЦКМ
     website_all_events = 'https://vgso.ru/?menu=concert&group=704'
@@ -27,7 +28,6 @@ while True:
     table_size_after_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
     logging.info(f"events_ccm size before parsing - {table_size_before_pars}")
     logging.info(f"events_ccm size after parsing - {table_size_after_pars}")
-    time.sleep(1)
 # //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
@@ -64,5 +64,5 @@ while True:
     logging.info(f"events size before parsing - {table_size_before_pars}")
     logging.info(f"events size after parsing - {table_size_after_pars}")
 
-    time.sleep(3600)
+    time.sleep(BREAK_TIME_SEC)
     # //////////////////////////////////////////////////////////////////////////////////////////////////////////////////

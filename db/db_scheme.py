@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import UUID
 import uuid
 
 # Конфиденциальные данные
-from .db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
+from .db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 
 
 # Функция создания движка

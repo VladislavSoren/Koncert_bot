@@ -1,0 +1,31 @@
+import os
+
+# Конфиденциальные данные
+import configparser
+
+def load(filepath: str) -> configparser.ConfigParser:
+    config = configparser.ConfigParser()
+    config.read(filepath)
+    return config
+
+config_file = os.environ.get('RESOURCES_INI_PATH', './conf/local.ini')
+resources = load(config_file)
+
+#####
+# tg
+#####
+API_TOKEN = resources.get('tg', 'token', fallback="token")
+
+#####
+# db
+#####
+DB_NAME = resources.get('db', 'name', fallback="koncert")
+USER = resources.get('db', 'user', fallback="koncert")
+PASSWORD = resources.get('db', 'password', fallback="koncert")
+HOST = resources.get('db', 'host', fallback="localhost")
+PORT = resources.get('db', 'port', fallback="5432")
+
+#########
+# parser
+#########
+BREAK_TIME_SEC = resources.get('parser', 'break_time_sec', fallback="7200")

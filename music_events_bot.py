@@ -15,7 +15,8 @@ from aiogram.types import ParseMode
 from aiogram.utils.deep_linking import get_start_link, decode_payload
 
 # Конфиденциальные данные
-from db.db_config import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
+from conf.settings import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
+
 # Функции работы с БД
 from db.tools import *
 from datetime import datetime

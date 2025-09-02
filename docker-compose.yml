@@ -23,11 +23,11 @@ services:
     deploy:
       resources:
         limits:
-          memory: 2048M
+          memory: 1480M
         reservations:
-          memory: 1024M
+          memory: 740M
     sysctls:
-      - net.core.somaxconn=1024
+      - net.core.somaxconn=512
     volumes:
       - .:/app
 
@@ -45,8 +45,18 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_HOST: ${DB_HOST:-pg}
       DB_PORT: ${DB_PORT}
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+    sysctls:
+      - net.core.somaxconn=256
     volumes:
-      - .:/app
+      - ./conf:/app/conf
+      - ./db:/app/db
+      - ./db_checker:/app/db_checker
 
 
   # Сервисы
@@ -61,6 +71,15 @@ services:
       RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
       DB_HOST: ${DB_HOST:-pg}
       DB_PORT: ${DB_PORT:-5432}
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 512M
+    sysctls:
+      - net.core.somaxconn=512
+
 
   pg:
     image: postgres:13

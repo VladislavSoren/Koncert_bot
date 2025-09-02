@@ -72,6 +72,22 @@ run_db_checker_debug:
 	$(DOCKER_COMPOSE_MAIN_CMD) up db_checker_debug -d --build
 
 
+# Служебные
+show_general_size_info:
+	docker system df -v
+
+show_containers_size:
+	docker container ls -a -s --format "table {{.Names}}\t{{.Size}}"
+
+show_images_size:
+	docker image ls --format "table {{.Repository}}\t{{.Size}}"
+
+show_dangling_images:
+	docker images -f dangling=true
+
+delete_dangling_images:
+	docker image prune -f
+
 # Поддержка help и т.п.
 %:
 	@:
