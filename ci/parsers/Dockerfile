@@ -1,4 +1,4 @@
-FROM python:3.9-slim-bookworm
+FROM python:3.10.6-slim-bullseye
 
 # Установка зависимостей
 RUN apt-get update && \
