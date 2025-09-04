@@ -1,5 +1,4 @@
 
-# Подключаем потоки
 from threading import Thread
 
 import requests
@@ -14,7 +13,7 @@ import pandas as pd
 
 from bs4 import BeautifulSoup
 
-# Конфиденциальные данные
+from conf.settings import NUMBER_PARSER_THREADS
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 from db.tools import drop_table, create_table, insert_table_to_DB, get_table_size
 
@@ -29,9 +28,6 @@ logging.basicConfig(filename="py_log.log",
                     filemode="w",
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
-
-# constants
-NUMBER_OF_BOTS = 3
 
 
 # Функция получения имён и дат с главной афиши по fullXpath блока
@@ -284,8 +280,8 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     logging.info(f"count of posters on site - {number_of_posters}")
 
     # Гиперпараметры для многопоточного парсинга
-    parsing_indexes = get_parsing_indexes(1, number_of_posters+1, NUMBER_OF_BOTS)
-    # parsing_indexes = get_parsing_indexes(35, 40, NUMBER_OF_BOTS)
+    parsing_indexes = get_parsing_indexes(1, number_of_posters+1, NUMBER_PARSER_THREADS)
+    # parsing_indexes = get_parsing_indexes(35, 40, NUMBER_PARSER_THREADS)
 
 # Потоки
     # Формирование группы потоков
@@ -294,7 +290,7 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
                                                         parsing_indexes[bot_i],
                                                         parsing_indexes[bot_i + 1],
                                                         target_table_in_DB))
-                  for bot_i in range(NUMBER_OF_BOTS)
+                  for bot_i in range(NUMBER_PARSER_THREADS)
                   ]
 
     # .........Запускаем потоки (начинаем нормализацию).........
