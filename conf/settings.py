@@ -28,5 +28,5 @@ PORT = resources.get('db', 'port', fallback="5432")
 #########
 # parser
 #########
-BREAK_TIME_SEC = resources.get('parser', 'break_time_sec', fallback="7200")
-NUMBER_PARSER_THREADS = resources.get('parser', 'number_parser_threads', fallback=1)
+BREAK_TIME_SEC = int(resources.get('parser', 'break_time_sec', fallback=7200))
+NUMBER_PARSER_THREADS = int(resources.get('parser', 'number_parser_threads', fallback=1))

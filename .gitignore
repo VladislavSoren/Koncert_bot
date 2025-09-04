@@ -141,7 +141,6 @@ dmypy.json
 cython_debug/
 
 # конфиги
-/conf/container.env
 /conf/container.ini
 /conf/local.ini
 

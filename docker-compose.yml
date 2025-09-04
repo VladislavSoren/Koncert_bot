@@ -23,9 +23,9 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1480M
+          memory: ${PARSERS_LIMITS_MEMORY}
         reservations:
-          memory: 740M
+          memory: ${PARSERS_LIMITS_RESERVATIONS}
     sysctls:
       - net.core.somaxconn=512
     volumes:
@@ -74,9 +74,9 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1024M
+          memory: ${APP_LIMITS_MEMORY}
         reservations:
-          memory: 512M
+          memory: ${APP_LIMITS_RESERVATIONS}
     sysctls:
       - net.core.somaxconn=512
 
@@ -89,6 +89,12 @@ services:
       POSTGRES_USER: ${DB_USER:-koncert}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-koncert}
       PGDATA: /var/lib/postgresql/data/pgdata
+    deploy:
+      resources:
+        limits:
+          memory: ${DB_LIMITS_MEMORY}
+        reservations:
+          memory: ${DB_LIMITS_RESERVATIONS}
     ports:
       - "${DB_PORT_OUT}:${DB_PORT}"
     volumes:
