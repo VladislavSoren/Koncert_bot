@@ -11,11 +11,15 @@ import parser_vladimirkoncert
 from conf.settings import BREAK_TIME_SEC
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
 from db.tools import get_table_size
+from tools import clean_chrome_tmp
 
 
 while True:
     logging.info("Start")
     print('Parser has started!')
+
+    # Очистка НЕ нужных временных файлов
+    clean_chrome_tmp()
 
 # БЛОК ПАРСИНГА ЦКМ
     website_all_events = 'https://vgso.ru/?menu=concert&group=704'

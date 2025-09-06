@@ -1,7 +1,8 @@
-import os
 import math
 import time
 from functools import wraps
+from pathlib import Path
+import shutil
 
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
@@ -16,6 +17,11 @@ def get_parsing_indexes(start_ind, end_ind, count_bot):
     part = math.ceil(part)
     return range(start_ind, start_ind + part * (count_bot + 1), part)
 
+# Очистка временной директории 
+def clean_chrome_tmp():
+    shutil.rmtree("/tmp/.com.google.*", ignore_errors=True)
+    shutil.rmtree("/tmp/.org.chromium.*", ignore_errors=True)
+    Path("/tmp/chromedriver.zip").unlink(missing_ok=True)
 
 def create_driver():
     

@@ -350,35 +350,7 @@ def get_inf_expected_and_afish(website, expected_events, afish_events):
     finally:
         create_table(DB_NAME, expected_events, df_expected_events, USER, PASSWORD, HOST, PORT)
         create_table(DB_NAME, afish_events, df_afish_events, USER, PASSWORD, HOST, PORT)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    
+    # Закрываем драйвера
+    driver.close()
+    driver.quit()
