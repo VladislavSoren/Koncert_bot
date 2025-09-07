@@ -15,19 +15,20 @@ from bs4 import BeautifulSoup
 
 from conf.settings import NUMBER_PARSER_THREADS
 from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
-from db.tools import drop_table, create_table, insert_table_to_DB, get_table_size
+from db.tools import drop_table, create_table, insert_table_to_DB
 
 import logging
 import datetime
 
 from log_pars_config import parsing_logger
-from parsers.tools import create_driver, get_parsing_indexes, log_time
+from parsers.tools import create_driver, get_parsing_indexes, log_time, get_page_safe
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",
                     filemode="w",
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
+logger = logging.getLogger("parser")
 
 
 # Функция получения имён и дат с главной афиши по fullXpath блока
@@ -170,7 +171,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
                 print(e)
                 if 'no such elemen' in e.msg:
                     indexes_pages_exception_no_elem.append(number_of_event)
-                    logging.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
+                    logger.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
                     if len(indexes_pages_exception_no_elem) > 5:
                         break
                 continue # К следующему постеру
@@ -185,11 +186,15 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
                 find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
                 find_site.click()
             except:
-                logging.info(f'PIZDOS WITH A LINK in the bot {bot_i} {number_of_event}')
+                logger.info(f'PIZDOS WITH A LINK in the bot {bot_i} {number_of_event}')
                 continue  # К следующему постеру
 
-        # Открываем URL
-        driver_2.get(find_site.parent.current_url)
+        # Выполнение driver_2.get() страницы в безопасном режиме
+        url = find_site.parent.current_url
+        if not get_page_safe(driver_2, url, logger):
+            logger.error(f"Не получилось открыть: {url}")
+            continue
+
         driver_main_copy.execute_script("window.history.go(-1)")
 
         try:
@@ -209,13 +214,13 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
             print(e)
             if 'element not interactable: element has zero size' in e.msg:
                 indexes_pages_except_not_inter.append(number_of_event)
-                logging.warning(f"{indexes_pages_except_not_inter} : {e.msg}")
+                logger.warning(f"{indexes_pages_except_not_inter} : {e.msg}")
             elif 'element click intercepted' in e.msg:
                 indexes_pages_exception_click_inter.append(number_of_event)
-                logging.warning(f"{indexes_pages_exception_click_inter} : {e.msg}")
+                logger.warning(f"{indexes_pages_exception_click_inter} : {e.msg}")
             elif 'no such elemen' in e.msg:
                 indexes_pages_exception_no_elem.append(number_of_event)
-                logging.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
+                logger.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
                 if len(indexes_pages_exception_no_elem) > 5:
                     break
             continue  # К следующему постеру
@@ -253,7 +258,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
     insert_table_to_DB(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
 
     # Фиксируем полное время парсинга и занесения в БД
-    logging.info(f"all parsing time in bot {bot_i}: {time.time() - global_parsing_time}")
+    logger.info(f"all parsing time in bot {bot_i}: {time.time() - global_parsing_time}")
 
     return inf_dict
 
@@ -277,7 +282,7 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     str_content = str(all_posters_soup)
     number_of_posters = len(re.findall(r'box one-fours', str_content))
 
-    logging.info(f"count of posters on site - {number_of_posters}")
+    logger.info(f"count of posters on site - {number_of_posters}")
 
     # Гиперпараметры для многопоточного парсинга
     parsing_indexes = get_parsing_indexes(1, number_of_posters+1, NUMBER_PARSER_THREADS)
@@ -300,9 +305,9 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     # Проверяем живы ли потоки
     for t in Threads_VK:
         if t.is_alive():
-            logging.info(f'Thread №{t} ALIVE')
+            logger.info(f'Thread №{t} ALIVE')
         else:
-            logging.info(f'Thread №{t} DEAD')
+            logger.info(f'Thread №{t} DEAD')
 
     # .................Ждём завершения всех потоков
     for t in Threads_VK:
@@ -311,9 +316,9 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     # .................Проверяем завершение всех потоков
     for t in Threads_VK:
         if t.is_alive():
-            logging.info(f'Thread №{t} ALIVE')
+            logger.info(f'Thread №{t} ALIVE')
         else:
-            logging.info(f'Thread №{t} DEAD')
+            logger.info(f'Thread №{t} DEAD')
 
     # Закрываем драйвера
     driver.close()

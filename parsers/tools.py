@@ -7,6 +7,7 @@ import shutil
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
+from selenium.common.exceptions import TimeoutException
 
 
 # Функция получения интервала range для парсинга (согласно данному range будут раздваться индексы воркерам(ботам))
@@ -17,11 +18,50 @@ def get_parsing_indexes(start_ind, end_ind, count_bot):
     part = math.ceil(part)
     return range(start_ind, start_ind + part * (count_bot + 1), part)
 
+
 # Очистка временной директории 
 def clean_chrome_tmp():
     shutil.rmtree("/tmp/.com.google.*", ignore_errors=True)
     shutil.rmtree("/tmp/.org.chromium.*", ignore_errors=True)
     Path("/tmp/chromedriver.zip").unlink(missing_ok=True)
+
+
+
+# Остановка закгрузки страницы
+def stop_load_page(driver, logger):
+    try:
+        driver.execute_script("window.stop();")
+        time.sleep(0.1)  # небольшая пауза после прерывания загрузки
+    except Exception:
+        logger.exception("Ошибка при попытке остановить загрузку страницы")
+
+
+# Безопасное получение страницы с учётом ошибок и таймаутов
+def get_page_safe(driver, url, logger, timeout=None, retries=3, retry_delay=2):
+    
+    if timeout:
+        driver.set_page_load_timeout(timeout)
+
+    for attempt in range(retries):
+        try:
+            
+            # Выдерживаем паузу
+            if attempt > 0:
+                time.sleep(retry_delay * (2 ** attempt)) # backoff
+            
+            driver.get(url)
+            return True
+        
+        except TimeoutException:
+            stop_load_page(driver, logger)
+            logger.warning(f"Ошибка по таймауту {attempt + 1}/{retries} для {url}")
+        
+        except Exception as e:
+            logger.error(f"Фатальная ошибка {type(e).__name__} для {url}: {str(e)}")
+            break
+
+    return False
+            
 
 def create_driver():
     
@@ -43,6 +83,7 @@ def create_driver():
         service=service,
         options=chrome_options
     )
+    driver.set_page_load_timeout(300)
     return driver
 
 
