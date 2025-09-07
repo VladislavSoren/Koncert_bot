@@ -8,13 +8,13 @@ import pandas as pd
 from selenium.webdriver.common.by import By
 from bs4 import BeautifulSoup
 from parsers.tools import create_driver, log_time
-from log_pars_config import parsing_logger
+from log_pars_config import logger_parser
 
 
 
 #######################################################################################################################
 # Функция ПАРСИНГА ВСЕХ событий "ЦЕНТР КЛАССИЧЕСКОЙ МУЗЫКИ"
-@log_time(logger=parsing_logger, description='CCM')
+@log_time(logger=logger_parser, description='CCM')
 def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
     driver = create_driver()
