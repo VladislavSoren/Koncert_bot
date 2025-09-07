@@ -21,7 +21,7 @@ import logging
 import datetime
 
 from log_pars_config import parsing_logger
-from parsers.tools import create_driver, get_parsing_indexes, log_time, get_page_safe
+from parsers.tools import create_driver, get_parsing_indexes, log_time, get_page_safe, safe_back
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",
@@ -141,9 +141,8 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
     indexes_good_pages = []
 
     # Создание основного и бдуждающего драйвера, конфигурирование основного
-    driver_main_copy = create_driver()
-    driver_main_copy.get(website)
-    driver_2 = create_driver()
+    driver = create_driver()
+    driver.get(website)
 
     # Производим парсинг постеров по выданным индексам для данного бота
     for number_of_event in range(start_i, end_i):
@@ -159,13 +158,11 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 
         # Ищем элементы по заданному пути
         try:
-            # find_site = driver_main_copy.find_element(By.XPATH, value=XPATH_1)
-            wait = WebDriverWait(driver_main_copy, 10)
+            wait = WebDriverWait(driver, 10)
             find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_1)))
         except:
             try:
-                # find_site = driver_main_copy.find_element(By.XPATH, value=XPATH_2)
-                wait = WebDriverWait(driver_main_copy, 10)
+                wait = WebDriverWait(driver, 10)
                 find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
             except Exception as e:
                 print(e)
@@ -181,8 +178,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
             find_site.click()
         except:
             try:
-                # find_site = driver_main_copy.find_element(By.XPATH, value=XPATH_2) # Часто наблюдается сбой
-                wait = WebDriverWait(driver_main_copy, 10)
+                wait = WebDriverWait(driver, 10)
                 find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
                 find_site.click()
             except:
@@ -191,15 +187,13 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 
         # Выполнение driver_2.get() страницы в безопасном режиме
         url = find_site.parent.current_url
-        if not get_page_safe(driver_2, url, logger):
+        if not get_page_safe(driver, url, logger):
             logger.error(f"Не получилось открыть: {url}")
             continue
 
-        driver_main_copy.execute_script("window.history.go(-1)")
-
         try:
             # Ищем элементы по заданному пути
-            product_html = WebDriverWait(driver_2, 10).until(
+            product_html = WebDriverWait(driver, 10).until(
                 EC.presence_of_element_located((By.XPATH, "/html/body/div[3]/div/div/div/div[3]"))  # This is a dummy element
             )
             # Получаем источник содержимого элемента (innerHTML - атрибут)
@@ -225,6 +219,11 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
                     break
             continue  # К следующему постеру
 
+        # Переходим на основную страницу событий
+        if not safe_back(driver, website, logger):
+            logger.error("КРИТИЧЕЧКАЯ ОШИБКА, останавливаем парсер...")
+            break
+
         # Аппендим данные
         dates_year.append(inf_dict['date_year'])
         dates_year_mon_day.append(inf_dict['full_date'])
@@ -237,10 +236,8 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
         urls_payments.append(inf_dict['payment_link'])
         indexes_good_pages.append(number_of_event)
 
-    driver_2.close()
-    driver_2.quit()
-    driver_main_copy.close()
-    driver_main_copy.quit()
+    driver.close()
+    driver.quit()
 
     events_inf_table = pd.DataFrame(data={
         'dates_year' : dates_year,

@@ -7,7 +7,10 @@ import shutil
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import TimeoutException, WebDriverException
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.by import By
 
 
 # Функция получения интервала range для парсинга (согласно данному range будут раздваться индексы воркерам(ботам))
@@ -23,7 +26,7 @@ def get_parsing_indexes(start_ind, end_ind, count_bot):
 def clean_chrome_tmp():
     shutil.rmtree("/tmp/.com.google.*", ignore_errors=True)
     shutil.rmtree("/tmp/.org.chromium.*", ignore_errors=True)
-    Path("/tmp/chromedriver.zip").unlink(missing_ok=True)
+    # Path("/tmp/chromedriver.zip").unlink(missing_ok=True)
 
 
 
@@ -61,7 +64,30 @@ def get_page_safe(driver, url, logger, timeout=None, retries=3, retry_delay=2):
             break
 
     return False
+
+
+def safe_back(driver, website, logger, retries=3):
+    for attempt in range(retries):
+        try:
+            driver.back()
+
+            # Ждем загрузки главной страницы
+            wait = WebDriverWait(driver, 10)
+            wait.until(EC.presence_of_element_located((By.TAG_NAME, "body")))
+            return True
             
+        except WebDriverException as e:
+            if "tab crashed" in str(e) and attempt < retries - 1:
+                logger.warning(f"Таб упал, попытка {attempt + 1}/{retries}")
+                driver.quit()
+                driver = create_driver()
+                driver.get(website)
+                continue
+            else:
+                logger.error(f"Не удалось вернуться назад: {str(e)}")
+                return False
+    return False
+
 
 def create_driver():
     
