@@ -1,7 +1,15 @@
+# Шаблон для рестарта контенеров
+x-restart_policy: &default_restart_policy
+  condition: on-failure
+  delay: 30s       # Задержка перед перезапуском 30 секунд
+  max_attempts: 0  # неограниченное число попыток
+  window: 90s      # окно времени для подсчёта попыток
+
+
 services:
   # Шаблоны
   parsers_base: &parsers_base_template
-    # restart: "always"
+    restart: "always"
     build:
       dockerfile: ./ci/parsers/Dockerfile
       context: ./
@@ -26,13 +34,15 @@ services:
           memory: ${PARSERS_LIMITS_MEMORY}
         reservations:
           memory: ${PARSERS_LIMITS_RESERVATIONS}
+      restart_policy:
+        <<: *default_restart_policy
     sysctls:
       - net.core.somaxconn=512
     volumes:
       - .:/app
 
   db_checker_base: &db_checker_base_template
-    # restart: "always"
+    restart: "always"
     build:
       dockerfile: ./ci/db_checker/Dockerfile
       context: ./
@@ -51,6 +61,8 @@ services:
           memory: 512M
         reservations:
           memory: 256M
+      restart_policy:
+        <<: *default_restart_policy
     sysctls:
       - net.core.somaxconn=256
     volumes:
@@ -77,13 +89,15 @@ services:
           memory: ${APP_LIMITS_MEMORY}
         reservations:
           memory: ${APP_LIMITS_RESERVATIONS}
+      restart_policy:
+        <<: *default_restart_policy
     sysctls:
       - net.core.somaxconn=512
 
 
   pg:
     image: postgres:13
-    # restart: "always"
+    restart: "always"
     environment:
       POSTGRES_DB: ${DB_NAME:-koncert}
       POSTGRES_USER: ${DB_USER:-koncert}
@@ -95,6 +109,8 @@ services:
           memory: ${DB_LIMITS_MEMORY}
         reservations:
           memory: ${DB_LIMITS_RESERVATIONS}
+      restart_policy:
+        <<: *default_restart_policy
     ports:
       - "${DB_PORT_OUT}:${DB_PORT}"
     volumes:
