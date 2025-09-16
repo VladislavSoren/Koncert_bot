@@ -28,10 +28,12 @@
 
 [![Build Stat](https://github.com/VladislavSoren/Koncert_bot/actions/workflows/checks.yml/badge.svg?branch=pytest_github_action)](https://github.com/VladislavSoren/Koncert_bot/actions/workflows/checks.yml)
 
-## Запуск проекта
+
+# Запуск проекта
 Заменить в директории конфиг файлы в директории conf на реальные:
 - Скопировать файлы, убрав _example
 - Добавить токен и другие чувствительные данные, если нужно
+- При необходимости поменять ограничения ресурсов в [конфиге](conf/container.env) (в нём минимальные требования)
 
 ```bash
 make run_service
@@ -61,3 +63,9 @@ make run_db_checker
 ```bash
 make run_db_checker_debug
 ```
+
+## Ограничения:
+- На удалённом сервере необходим IPv4, т.к. при наличие ТОЛЬКО IPv6:
+    * Не все зависимости подтягиваются при сборке образа
+    * Не все зависимости проекта подтягиваются
+    * TG API работает с IPv6, но могут быть "нюансы" 
