@@ -144,6 +144,9 @@ cython_debug/
 /conf/container.ini
 /conf/local.ini
 
+# Данные
+*.csv
+
 # дополнительно
 sup_script.py
 sup_script.txt

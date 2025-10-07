@@ -1,0 +1,16 @@
+# 1. Копируем CSV файл в контейнер PostgreSQL
+docker cp ./events.csv koncert_bot-pg-1:/docker-entrypoint-initdb.d/events.csv
+
+# 2. Выполняем загрузку данных с обработкой дубликатов
+docker exec -i koncert_bot-pg-1 psql -U koncert -d koncert << 'EOF'
+-- Создаем временную таблицу-буфер с такой же структурой
+CREATE TEMP TABLE temp_events AS SELECT * FROM events_vladimir WHERE false;
+
+-- Загружаем данные из CSV во временную таблицу
+\copy temp_events FROM '/docker-entrypoint-initdb.d/events.csv' DELIMITER ',' CSV HEADER;
+
+-- Переносим только уникальные записи в основную таблицу
+INSERT INTO events_vladimir 
+SELECT * FROM temp_events 
+ON CONFLICT (id) DO NOTHING;
+EOF
