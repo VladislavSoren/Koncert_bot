@@ -29,18 +29,65 @@
 [![Build Stat](https://github.com/VladislavSoren/Koncert_bot/actions/workflows/checks.yml/badge.svg?branch=pytest_github_action)](https://github.com/VladislavSoren/Koncert_bot/actions/workflows/checks.yml)
 
 
-# Запуск проекта
+## Запуск проекта (универсальная часть)
 Заменить в директории конфиг файлы в директории conf на реальные:
 - Скопировать файлы, убрав _example
+
 - Добавить токен и другие чувствительные данные, если нужно
+
 - При необходимости поменять ограничения ресурсов в [конфиге](conf/container.env) (в нём минимальные требования)
 
+- Команда запуска сервиса
 ```bash
 make run_service
 ```
+
+## Запуск проекта на удалённом сервере
+- Подключиться к удалённому серверу
+
+1. Склонировать проект:
+```bash
+git clone https://github.com/VladislavSoren/Koncert_bot.git
+``` 
+
+2. Перенести бэкапы юзеров и событий на удалённый сервер
+```bash
+scp ./users.csv ./events.csv root@46.149.70.142:/root/Koncert_bot/migrate_data/
+``` 
+(!) Имя сервера может отличаться
+
+3. Заливаем юзеров в БД
+```bash
+bash migrate_data/load_users.th
+```
+
+4. Заливаем события в БД
+```bash
+bash migrate_data/load_events_vladimir.th
+```
+
+5. Запуск проекта (универсальная часть)
+
+
 ## БД
 Доступна локально по адресу
 ```localhost:5432```
+
+- Делаем бэкап юзеров
+```bash
+bash backups/make_users_backup.th
+```
+
+- Делаем бэкап событий
+```bash
+bash backups/make_events_vladimir_backup.th
+```
+
+- Выгружаем бэкапы на локальную машину
+```bash
+scp root@46.149.70.142:/root/Koncert_bot/backups/*.csv ./
+```
+
 
 ## Запуск парсера
 - Продуктовй режим

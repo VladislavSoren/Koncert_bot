@@ -72,6 +72,19 @@ run_db_checker_debug:
 	$(DOCKER_COMPOSE_MAIN_CMD) up db_checker_debug -d --build
 
 
+# Команды остановки
+stop_all:
+	@echo "Остановка всех контейнеров..."
+	@docker ps -q | xargs docker stop
+	@echo "Все контейнеры остановлены."
+
+stop_all_and_remove:
+	@echo "Остановка и удаление всех контейнеров..."
+	@docker ps -aq | xargs docker stop
+	@docker ps -aq | xargs docker rm
+	@echo "Все контейнеры удалены."
+
+
 # Служебные
 show_general_size_info:
 	docker system df -v
