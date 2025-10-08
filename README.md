@@ -30,60 +30,136 @@
 
 
 ## Запуск проекта (универсальная часть)
-Заменить в директории конфиг файлы в директории conf на реальные:
+Заменить в директории conf на реальные:
 - Скопировать файлы, убрав _example
+```bash
+cd Koncert_bot/conf
+cp container_example.ini container.ini && cp local_example.ini local.ini
+``` 
 
 - Добавить токен и другие чувствительные данные, если нужно
+```bash
+nano container.ini
+```
+
+[tg]
+token=... (вставляем сюда токен)
+
+- Проверяем добавленный токен
+```bash
+cat container.ini
+```
 
 - При необходимости поменять ограничения ресурсов в [конфиге](conf/container.env) (в нём минимальные требования)
 
-- Команда запуска сервиса
+- Устанавливаем make
 ```bash
+sudo apt install -y make
+```
+
+- Авторизуемся в докерхаб (чтобы не было ограничений на скачивание образов)
+```bash
+docker login -u vladislavsoren -p <password>
+```
+
+- Перезапускаем докер
+```bash
+sudo systemctl restart docker
+```
+
+- Команда запуска сервиса из корня проекта
+```bash
+cd ..
 make run_service
 ```
+
+- Проверяем запущенные контейнеры
+```bash
+docker ps
+```
+
 
 ## Запуск проекта на удалённом сервере
 - Подключиться к удалённому серверу
 
-1. Склонировать проект:
+1. Склонировать проект на удалённом сервере:
 ```bash
 git clone https://github.com/VladislavSoren/Koncert_bot.git
 ``` 
 
-2. Перенести бэкапы юзеров и событий на удалённый сервер
+2. Устанавливаем docker
+-  Обновление системы и установка зависимостей
 ```bash
-scp ./users.csv ./events.csv root@46.149.70.142:/root/Koncert_bot/migrate_data/
+sudo apt update
+sudo apt upgrade -y
+sudo apt install -y apt-transport-https ca-certificates curl gnupg lsb-release
+``` 
+
+- Добавление официального GPG ключа Docker
+```bash
+sudo mkdir -p /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+``` 
+
+- Добавление репозитория Docker
+```bash
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+``` 
+
+- Установка Docker Engine
+```bash
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+``` 
+
+- Использовать Docker без sudo
+```bash
+sudo usermod -aG docker $USER
+``` 
+
+3. Запуск проекта (универсальная часть)
+
+
+4. Перенести бэкапы юзеров и событий на удалённый сервер c локального из migrate_data
+```bash
+scp ./users.csv ./events.csv <server_name>:/root/Koncert_bot/migrate_data/
 ``` 
 (!) Имя сервера может отличаться
 
-3. Заливаем юзеров в БД
+5. Заливаем юзеров в БД (из директории migrate_data)
 ```bash
-bash migrate_data/load_users.th
+cd migrate_data
+bash load_users.th
 ```
 
-4. Заливаем события в БД
+6. Заливаем события в БД
 ```bash
-bash migrate_data/load_events_vladimir.th
+bash load_events_vladimir.th
 ```
 
-5. Запуск проекта (универсальная часть)
+7. Запуск парсера
+```bash
+cd ..
+make run_parsers
+```
 
 
 ## БД
 Доступна локально по адресу
 ```localhost:5432```
 
-- Делаем бэкап юзеров
+- Делаем бэкап юзеров (выполнять на удалённом сервере из backups)
 ```bash
-bash backups/make_users_backup.th
+cd backups
+bash make_users_backup.th
 ```
 
-- Делаем бэкап событий
+- Делаем бэкап событий (выполнять на удалённом сервере из backups)
 ```bash
-bash backups/make_events_vladimir_backup.th
+bash make_events_vladimir_backup.th
 ```
 
-- Выгружаем бэкапы на локальную машину
+- Выгружаем бэкапы на локальную машину (выполнять на локальной машине из диры куда нужно скачать бэкапы)
 ```bash
 scp root@46.149.70.142:/root/Koncert_bot/backups/*.csv ./
 ```
