@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # 1. Формируем имя файла с текущей датой
-FILENAME="  "
+FILENAME="users_$(date +%Y_%m_%d).csv"
 CONTAINER_NAME="koncert_bot-pg-1"
 
 # 2. Выгружаем данные из таблицы в CSV файл внутри контейнера
@@ -14,6 +14,3 @@ docker cp $CONTAINER_NAME:/docker-entrypoint-initdb.d/$FILENAME ./$FILENAME
 # docker exec $CONTAINER_NAME rm /docker-entrypoint-initdb.d/$FILENAME
 
 echo "Данные успешно выгружены в файл: $FILENAME"
-
-
-# docker exec -it koncert_bot-pg-1 psql -U koncert -d koncert -c "\dt"
