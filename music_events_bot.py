@@ -50,15 +50,16 @@ logging.warning(f"Finish config of bot")
 
 def create_main_menu():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    item0 = types.KeyboardButton("🔄 Сменить платформу 🔄", )
-    item1 = types.KeyboardButton("❤️ Самые ожидаемые концерты ❤️", )
-    item3 = types.KeyboardButton("📅 Календарь 📅", )
-    item4 = types.KeyboardButton("🍪 Обратная связь 🍪", )
+    item0 = types.KeyboardButton("🔄 Сменить платформу", )
+    item1 = types.KeyboardButton("❤️ Самые ожидаемые концерты", )
+    item2 = types.KeyboardButton("📅 Календарь", )
+    item3 = types.KeyboardButton("🍪 Обратная связь", )
+    item4 = types.KeyboardButton("🎁 Донат на развитие", )
 
     markup.add(item0)
     markup.add(item1)
-    markup.add(item3)
-    markup.add(item4)
+    markup.add(item2)
+    markup.add(item3, item4)
 
     return markup
 
@@ -173,6 +174,23 @@ async def stop_states_and_set(state: FSMContext, name_state_to_set='No'):
     return 'Ready'
 
 
+@dp.message_handler(lambda message: "донат" in message.text.lower())
+async def donate_command(message: types.Message):
+    donate_text = """
+💖 Спасибо за желание поддержать меня!
+
+Вы можете перевести любую сумму на эти реквизиты:
+
+💳 **Сбербанк**: `2202 2000 0000 0000` 
+📱 **Тинькофф**: `5536 9137 0000 0000`
+    
+Или перейдите по быстрой ссылке:
+[📲 Быстрый перевод](https://www.tinkoff.ru/rm/r_uQqMozNuYK.BMrJtCicyx/GjN3P14746)
+    """
+    
+    await bot.send_message(message.chat.id, donate_text, reply_markup=create_main_menu())
+
+
 # Инициализация пользователя ИЛИ отправка ссылки на выбранный концерт
 @dp.message_handler(commands=["start"], state='*')
 async def handler_start(message: types.Message, state: FSMContext):
@@ -260,7 +278,8 @@ async def update_user_town(message, state: FSMContext):
 
 
 # Хэндлер вывода режимов ОС
-@dp.message_handler(lambda message: message.text == "🍪 Обратная связь 🍪", state='*')
+@dp.message_handler(lambda message: "обратная связь" in message.text.lower(),
+                     state='*')
 async def feedback_branches(message, state: FSMContext):
 
     # Сбрасываем предыдущее состояние и устанавливаем expected_mode
@@ -396,7 +415,7 @@ async def update_platform(message, state: FSMContext):
         update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ccm')
 
 # Функция получения самых ожидаемых событий
-@dp.message_handler(lambda message: (message.text == "❤️ Самые ожидаемые концерты ❤️"),
+@dp.message_handler(lambda message: "самые ожидаемые концерты" in message.text.lower(),
                     state='*')
 async def get_expected_events(message, state: FSMContext):
 
@@ -473,7 +492,7 @@ async def get_afish_events(message, state: FSMContext):
 
 
 # Функция получения календаря
-@dp.message_handler(lambda message: (message.text == "📅 Календарь 📅"),
+@dp.message_handler(lambda message: "календарь" in message.text.lower(),
                     state='*')
 async def get_calendar(message, state: FSMContext):
 
@@ -500,7 +519,7 @@ async def change_platform(message, state: FSMContext):
 
 
 # Функция смены платформы
-@dp.message_handler(lambda message: (message.text == "🔄 Сменить платформу 🔄"),
+@dp.message_handler(lambda message: "сменить платформу" in message.text.lower(),
                     state='*')
 async def change_platform(message, state: FSMContext):
     markup = change_platform_markup()
