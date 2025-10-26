@@ -20,6 +20,8 @@ from conf.settings import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 # Функции работы с БД
 from db.tools import *
 from datetime import datetime
+from tools.users_for_test import my_accounts, others_accounts
+
 
 # Параметры логирования
 logging.basicConfig(filename="py_log.log",
@@ -176,19 +178,7 @@ async def stop_states_and_set(state: FSMContext, name_state_to_set='No'):
 
 @dp.message_handler(lambda message: "донат" in message.text.lower())
 async def donate_command(message: types.Message):
-    donate_text = """
-💖 Спасибо за желание поддержать меня!
-
-Вы можете перевести любую сумму на эти реквизиты:
-
-💳 **Сбербанк**: `2202 2000 0000 0000` 
-📱 **Тинькофф**: `5536 9137 0000 0000`
-    
-Или перейдите по быстрой ссылке:
-[📲 Быстрый перевод](https://www.tinkoff.ru/rm/r_uQqMozNuYK.BMrJtCicyx/GjN3P14746)
-    """
-    
-    await bot.send_message(message.chat.id, donate_text, reply_markup=create_main_menu())
+    await bot.send_message(message.chat.id, messages.donate_text, reply_markup=create_main_menu(), disable_web_page_preview=True)
 
 
 # Инициализация пользователя ИЛИ отправка ссылки на выбранный концерт
@@ -441,15 +431,29 @@ async def get_expected_events(message, state: FSMContext):
 
 
 # Функция получения самых ожидаемых событий
+@dp.message_handler(lambda message: (message.text == "Рассылкa_VladislavSoren_тест"),
+                    state='*')
+async def make_mailing_test(message, state: FSMContext):
+
+    users_id_list = my_accounts + others_accounts
+    markup = create_main_menu()
+
+    for users_id in users_id_list:
+
+        try:
+            await bot.send_message(
+                chat_id=users_id,
+                text=messages.mailing_message,
+                reply_markup=markup)
+        except:
+            pass
+
+
+# Функция получения самых ожидаемых событий
 @dp.message_handler(lambda message: (message.text == "Рассылкa_VladislavSoren"),
                     state='*')
-async def get_expected_events(message, state: FSMContext):
+async def make_mailing(message, state: FSMContext):
 
-    # Test group
-    users_id_list = [1888466032,
-                     1023123561,
-                     5445492047,
-                     5162620024,]
     markup = create_main_menu()
 
     users_vladimir = get_table(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT)
