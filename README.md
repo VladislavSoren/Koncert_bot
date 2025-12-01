@@ -122,11 +122,13 @@ sudo usermod -aG docker $USER
 
 4. Перенести бэкапы юзеров и событий на удалённый сервер c локального из migrate_data
 ```bash
-scp ./users.csv ./events.csv <server_name>:/root/Koncert_bot/migrate_data/
+cd migrate_data
+scp ./users.csv ./events.csv root@<public IP>:/root/Koncert_bot/migrate_data/
 ``` 
 (!) Имя сервера может отличаться
 
 5. Заливаем юзеров в БД (из директории migrate_data)
+Выполняем на удалённом сервере:
 ```bash
 cd migrate_data
 bash load_users.th
