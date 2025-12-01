@@ -58,10 +58,13 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
             continue # К следующему элементу
         continue
 
-    driver_2 = create_driver()
 
     # Перебор отсеянных элементов
     for number_element, prod_ref in enumerate(prod_refs, start=1):
+
+        # Инициализируем словарь с информацией о событии
+        inf_dict = {}
+
         # Формируем путь к страничке с мероприятием
         path_ref = base_site_path + prod_ref
 
@@ -75,25 +78,22 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
             # Получаем объект, представляющий собой вложенную структуру данных html
             soup = BeautifulSoup(product_html, 'html.parser')
             # Получаем словарь информации о конкретном событии
-            inf_dict = get_inf_one_event_dict(soup, base_site_path)
+            inf_dict = get_inf_one_event_dict(inf_dict, soup, base_site_path)
         except Exception as e:
             print(e)
 
 
         # Аппендим данные
-        dates_year.append(inf_dict['year'])
-        dates_year_mon_day.append(inf_dict['dates_year_mon_day'])
-        names.append(inf_dict['name'])
-        times_events.append(inf_dict['time_event'])
-        places.append(inf_dict['place'])
-        descriptions.append(inf_dict['description'])
-        urls_images.append(inf_dict['img'])
-        urls_payments.append(inf_dict['payment_link'])
-        indexes_good_pages.append(number_element)
-
-    # Закрываем драйвера
-    driver_2.close()
-    driver_2.quit()
+        if inf_dict:
+            dates_year.append(inf_dict['year'])
+            dates_year_mon_day.append(inf_dict['dates_year_mon_day'])
+            names.append(inf_dict['name'])
+            times_events.append(inf_dict['time_event'])
+            places.append(inf_dict['place'])
+            descriptions.append(inf_dict['description'])
+            urls_images.append(inf_dict['img'])
+            urls_payments.append(inf_dict['payment_link'])
+            indexes_good_pages.append(number_element)
 
     # Формируем DataFrame
     events_inf_table = pd.DataFrame(data={
@@ -110,15 +110,13 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
 
     insert_table_to_DB(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
 
-    return inf_dict
 #######################################################################################################################
 
 
 
 #######################################################################################################################
 # Функция получения словаря информации о конкретном событии
-def get_inf_one_event_dict(soup_obj, base_site_path):
-    inf_dict = {}
+def get_inf_one_event_dict(inf_dict, soup_obj, base_site_path):
 
     # Ищем требуемые элементы на странице
     try:
@@ -167,5 +165,3 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
 
     return inf_dict
 #######################################################################################################################
-
-

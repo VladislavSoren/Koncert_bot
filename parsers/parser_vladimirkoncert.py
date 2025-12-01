@@ -1,4 +1,3 @@
-
 from threading import Thread
 
 import requests
@@ -56,8 +55,7 @@ def get_names_dates_main_page(driver, fullXpath):
 
 
 # Функция получения словаря информации о конкретном событии
-def get_inf_one_event_dict(soup_obj, base_site_path):
-    inf_dict = {}
+def get_inf_one_event_dict(inf_dict, soup_obj, base_site_path):
 
     # Париснг ссылки постера события
     try:
@@ -82,8 +80,6 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
             inf_dict['payment_link'] = 'Bad'
     except:
         inf_dict['payment_link'] = 'None'
-
-
 
     try:
         prod_name = soup_obj.find_all('div', class_='header-cart')[0].text
@@ -113,7 +109,6 @@ def get_inf_one_event_dict(soup_obj, base_site_path):
         inf_dict['description'] = soup_obj.find_all('div', class_='decription-cart')[0].text
     except:
         inf_dict['description'] = 'None'
-
 
     return inf_dict
 
@@ -147,8 +142,11 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 
         driver.get(website)
 
-    # Производим парсинг постеров по выданным индексам для данного бота
-    for number_of_event in range(start_i, end_i):
+        # Производим парсинг постеров по выданным индексам для данного бота
+        for number_of_event in range(start_i, end_i):
+
+            # Инициализируем словарь с информацией о событии
+            inf_dict = {}
 
             if (stop_process == bot_i) or (stop_process == 'stop_all'):
                 print(f'!!!!!!!___b_{bot_i} ОСТАНОВЛЕН!!!')
@@ -199,17 +197,18 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
                 logger_parser.error("КРИТИЧЕЧКАЯ ОШИБКА, останавливаем парсер...")
                 break
 
-        # Аппендим данные
-        dates_year.append(inf_dict['date_year'])
-        dates_year_mon_day.append(inf_dict['full_date'])
-        names.append(inf_dict['name'])
-        dates_day_mon.append(inf_dict['date_day_mon'])
-        times_events.append(inf_dict['time_event'])
-        places.append(inf_dict['place'])
-        descriptions.append(inf_dict['description'])
-        urls_images.append(inf_dict['img'])
-        urls_payments.append(inf_dict['payment_link'])
-        indexes_good_pages.append(number_of_event)
+            # Аппендим данные
+            if inf_dict:
+                dates_year.append(inf_dict['date_year'])
+                dates_year_mon_day.append(inf_dict['full_date'])
+                names.append(inf_dict['name'])
+                dates_day_mon.append(inf_dict['date_day_mon'])
+                times_events.append(inf_dict['time_event'])
+                places.append(inf_dict['place'])
+                descriptions.append(inf_dict['description'])
+                urls_images.append(inf_dict['img'])
+                urls_payments.append(inf_dict['payment_link'])
+                indexes_good_pages.append(number_of_event)
 
     events_inf_table = pd.DataFrame(data={
         'dates_year' : dates_year,
@@ -228,8 +227,6 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 
     # Фиксируем полное время парсинга и занесения в БД
     logger_parser.info(f"all parsing time in bot {bot_i}: {time.time() - global_parsing_time}")
-
-    return inf_dict
 
 
 # Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
@@ -285,10 +282,6 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
             logger_parser.info(f'Thread №{t} ALIVE')
         else:
             logger_parser.info(f'Thread №{t} DEAD')
-
-    # Закрываем драйвера
-    driver.close()
-    driver.quit()
 
     return 'Ready'
 
