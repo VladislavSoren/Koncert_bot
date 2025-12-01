@@ -7,7 +7,7 @@ import pandas as pd
 
 from selenium.webdriver.common.by import By
 from bs4 import BeautifulSoup
-from parsers.tools import create_driver, log_time
+from parsers.tools import driver_context, log_time
 from log_pars_config import logger_parser
 
 
@@ -17,15 +17,10 @@ from log_pars_config import logger_parser
 @log_time(logger=logger_parser, description='CCM')
 def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
-    driver = create_driver()
-    driver.get(website)
-
-    get_inf_dict_event_from_page(driver, base_site_path,  target_table_in_DB)
-
-    # Закрываем драйвера
-    driver.close()
-    driver.quit()
-
+    with driver_context() as driver:
+        driver.get(website)
+        get_inf_dict_event_from_page(driver, base_site_path,  target_table_in_DB)
+    
     return 'Ready'
 #######################################################################################################################
 
@@ -70,11 +65,11 @@ def get_inf_dict_event_from_page(driver, base_site_path, target_table_in_DB):
         # Формируем путь к страничке с мероприятием
         path_ref = base_site_path + prod_ref
 
-        driver_2.get(path_ref)
+        driver.get(path_ref)
 
         # Заходим на страничку
         try:
-            product_html = driver_2.find_elements(By.CLASS_NAME, value='view_db_data')[0]
+            product_html = driver.find_elements(By.CLASS_NAME, value='view_db_data')[0]
             # Получаем источник содержимого элемента (innerHTML - атрибут)
             product_html = product_html.get_attribute("innerHTML")
             # Получаем объект, представляющий собой вложенную структуру данных html

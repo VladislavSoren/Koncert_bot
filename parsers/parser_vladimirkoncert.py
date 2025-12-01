@@ -20,8 +20,15 @@ from db.tools import drop_table, create_table, insert_table_to_DB
 import logging
 import datetime
 
-from log_pars_config import logger_parser
-from parsers.tools import create_driver, get_parsing_indexes, log_time, get_page_safe, safe_back
+from parsers.log_pars_config import logger_parser
+from parsers.tools import (
+    driver_context, 
+    get_parsing_indexes, 
+    find_and_clicked_success,
+    log_time, 
+    get_page_safe, 
+    safe_back,
+)
 
 
 # Функция получения имён и дат с главной афиши по fullXpath блока
@@ -116,6 +123,9 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 
     global_parsing_time = time.time()
 
+    # Константы
+    TIMEOUT_WAIT = 10
+
     # Списки для записи в базу
     dates_year = []
     urls_payments = []
@@ -133,89 +143,61 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
     indexes_pages_exception_no_elem = []
     indexes_good_pages = []
 
-    # Создание основного и бдуждающего драйвера, конфигурирование основного
-    driver = create_driver()
-    driver.get(website)
+    with driver_context() as driver:
+
+        driver.get(website)
 
     # Производим парсинг постеров по выданным индексам для данного бота
     for number_of_event in range(start_i, end_i):
 
-        if (stop_process == bot_i) or (stop_process == 'stop_all'):
-            print(f'!!!!!!!___b_{bot_i} ОСТАНОВЛЕН!!!')
-            break
+            if (stop_process == bot_i) or (stop_process == 'stop_all'):
+                print(f'!!!!!!!___b_{bot_i} ОСТАНОВЛЕН!!!')
+                break
 
-        # Формируем путь к фрейму с данными (из-за кривой разметки путей несколько)
-        # /html/body/div[4]/div/div/div/div[3]/div/div[26]/div[2]/a
-        XPATH_1 = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / a'
-        XPATH_2 = f'/ html / body / div[4] / div / div / div / div[3] / div / div[{number_of_event}] / div[1] / div / a[1]'
+            # /html/body/div[4]/div/div/div/div[3]/div/div[1]/div[1]/a  -  постер
+            # /html/body/div[4]/div/div/div/div[3]/div/div[2]/div[2]/a  -  кнопка
+            selectors = [
+                f'/html/body/div[4]/div/div/div/div[3]/div/div[{number_of_event}]/div[1]/a',
+                f'/html/body/div[4]/div/div/div/div[3]/div/div[{number_of_event}]/div[2]/a',
+                f'/html/body/div[4]/div/div/div/div[3]/div/div[{number_of_event}]/div[1]/div/a[1]'
+            ]
+            
+            if not find_and_clicked_success(driver, selectors, TIMEOUT_WAIT, logger_parser):
+                logger_parser.warning(f'PIZDOS WITH A LINK in the bot {bot_i} {number_of_event}')
+                continue
 
-        # Ищем элементы по заданному пути
-        try:
-            wait = WebDriverWait(driver, 10)
-            find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_1)))
-        except:
             try:
-                wait = WebDriverWait(driver, 10)
-                find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
+                # Ищем элементы по заданному пути
+                product_html = WebDriverWait(driver, TIMEOUT_WAIT).until(
+                    EC.presence_of_element_located((By.XPATH, "/html/body/div[3]/div/div/div/div[3]"))  # This is a dummy element
+                )
+                # Получаем источник содержимого элемента (innerHTML - атрибут)
+                product_html = product_html.get_attribute("innerHTML")
+                # Получаем объект, представляющий собой вложенную структуру данных html
+                soup = BeautifulSoup(product_html, 'html.parser')
+                # Получаем словарь информации о конкретном событии
+                inf_dict = get_inf_one_event_dict(inf_dict, soup, base_site_path)
+
+                time.sleep(1)
             except Exception as e:
                 print(e)
-                if 'no such elemen' in e.msg:
+                if 'element not interactable: element has zero size' in e.msg:
+                    indexes_pages_except_not_inter.append(number_of_event)
+                    logger_parser.warning(f"{indexes_pages_except_not_inter} : {e.msg}")
+                elif 'element click intercepted' in e.msg:
+                    indexes_pages_exception_click_inter.append(number_of_event)
+                    logger_parser.warning(f"{indexes_pages_exception_click_inter} : {e.msg}")
+                elif 'no such elemen' in e.msg:
                     indexes_pages_exception_no_elem.append(number_of_event)
                     logger_parser.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
                     if len(indexes_pages_exception_no_elem) > 5:
                         break
-                continue # К следующему постеру
-
-        try:
-            # Нажимаем на элемент
-            find_site.click()
-        except:
-            try:
-                wait = WebDriverWait(driver, 10)
-                find_site = wait.until(EC.element_to_be_clickable((By.XPATH, XPATH_2)))
-                find_site.click()
-            except:
-                logger_parser.info(f'PIZDOS WITH A LINK in the bot {bot_i} {number_of_event}')
                 continue  # К следующему постеру
 
-        # Выполнение driver_2.get() страницы в безопасном режиме
-        url = find_site.parent.current_url
-        if not get_page_safe(driver, url, logger_parser):
-            logger_parser.error(f"Не получилось открыть: {url}")
-            continue
-
-        try:
-            # Ищем элементы по заданному пути
-            product_html = WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.XPATH, "/html/body/div[3]/div/div/div/div[3]"))  # This is a dummy element
-            )
-            # Получаем источник содержимого элемента (innerHTML - атрибут)
-            product_html = product_html.get_attribute("innerHTML")
-            # Получаем объект, представляющий собой вложенную структуру данных html
-            soup = BeautifulSoup(product_html, 'html.parser')
-            # Получаем словарь информации о конкретном событии
-            inf_dict = get_inf_one_event_dict(soup, base_site_path)
-
-            time.sleep(1)
-        except Exception as e:
-            print(e)
-            if 'element not interactable: element has zero size' in e.msg:
-                indexes_pages_except_not_inter.append(number_of_event)
-                logger_parser.warning(f"{indexes_pages_except_not_inter} : {e.msg}")
-            elif 'element click intercepted' in e.msg:
-                indexes_pages_exception_click_inter.append(number_of_event)
-                logger_parser.warning(f"{indexes_pages_exception_click_inter} : {e.msg}")
-            elif 'no such elemen' in e.msg:
-                indexes_pages_exception_no_elem.append(number_of_event)
-                logger_parser.warning(f"{indexes_pages_exception_no_elem} : {e.msg}")
-                if len(indexes_pages_exception_no_elem) > 5:
-                    break
-            continue  # К следующему постеру
-
-        # Переходим на основную страницу событий
-        if not safe_back(driver, website, logger_parser):
-            logger_parser.error("КРИТИЧЕЧКАЯ ОШИБКА, останавливаем парсер...")
-            break
+            # Переходим на основную страницу событий
+            if not safe_back(driver, website, logger_parser):
+                logger_parser.error("КРИТИЧЕЧКАЯ ОШИБКА, останавливаем парсер...")
+                break
 
         # Аппендим данные
         dates_year.append(inf_dict['date_year'])
@@ -228,9 +210,6 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
         urls_images.append(inf_dict['img'])
         urls_payments.append(inf_dict['payment_link'])
         indexes_good_pages.append(number_of_event)
-
-    driver.close()
-    driver.quit()
 
     events_inf_table = pd.DataFrame(data={
         'dates_year' : dates_year,
@@ -257,20 +236,18 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 @log_time(logger=logger_parser, description='all_events')
 def get_inf_all_events(website, base_site_path, target_table_in_DB):
 
-    # Global time
-    time_pars_global = time.time()
+    with driver_context() as driver:
+        driver.get(website)
 
-    driver = create_driver()
-    driver.get(website)
+        # Находим общее кол-во постеров на странице
+        all_posters = WebDriverWait(driver, 60).until(
+            EC.presence_of_element_located((By.XPATH, "/html/body/div[4]/div/div/div/div[3]/div"))  # This is a dummy element
+        )
 
-    # Находим общее кол-во постеров на странице
-    all_posters = WebDriverWait(driver, 60).until(
-        EC.presence_of_element_located((By.XPATH, "/html/body/div[4]/div/div/div/div[3]/div"))  # This is a dummy element
-    )
-    all_posters_html = all_posters.get_attribute("innerHTML")
-    all_posters_soup = BeautifulSoup(all_posters_html, 'html.parser')
-    str_content = str(all_posters_soup)
-    number_of_posters = len(re.findall(r'box one-fours', str_content))
+        all_posters_html = all_posters.get_attribute("innerHTML")
+        all_posters_soup = BeautifulSoup(all_posters_html, 'html.parser')
+        str_content = str(all_posters_soup)
+        number_of_posters = len(re.findall(r'box one-fours', str_content))
 
     logger_parser.info(f"count of posters on site - {number_of_posters}")
 
@@ -278,7 +255,6 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
     parsing_indexes = get_parsing_indexes(1, number_of_posters+1, NUMBER_PARSER_THREADS)
     # parsing_indexes = get_parsing_indexes(35, 40, NUMBER_PARSER_THREADS)
 
-# Потоки
     # Формирование группы потоков
     Threads_VK = [Thread(target=get_inf_dict_event_from_page, args=(website, base_site_path,
                                                         bot_i,
@@ -320,32 +296,27 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
 @log_time(logger=logger_parser, description='expected_and_afish events')
 def get_inf_expected_and_afish(website, expected_events, afish_events):
 
-    driver = create_driver()
+    with driver_context() as driver:
 
-    # Конфигурируем драйвер
-    driver.get(website)
+        driver.get(website)
 
-    # Формируем таблицы с информацией об ожидаемых и афишных событиях
-    fullXpath_expected_events = "/html/body/div[4]/div[1]/div/div[3]/div[3]"
-    names_expected_events, dates_expected_events = get_names_dates_main_page(driver,
-                                                                             fullXpath_expected_events,)
-    df_expected_events = pd.DataFrame(data={'names' : names_expected_events, 'dates_day_mon' : dates_expected_events})
+        # Формируем таблицы с информацией об ожидаемых и афишных событиях
+        fullXpath_expected_events = "/html/body/div[4]/div[1]/div/div[3]/div[3]"
+        names_expected_events, dates_expected_events = get_names_dates_main_page(driver,
+                                                                                fullXpath_expected_events,)
+        df_expected_events = pd.DataFrame(data={'names' : names_expected_events, 'dates_day_mon' : dates_expected_events})
 
-    fullXpath_afish_events = "/html/body/div[4]/div[1]/div/div[3]/div[4]"
-    names_afish_events, dates_afish_events = get_names_dates_main_page(driver,
-                                                                       fullXpath_afish_events,)
-    df_afish_events = pd.DataFrame(data={'names' : names_afish_events, 'dates_day_mon' : dates_afish_events})
+        fullXpath_afish_events = "/html/body/div[4]/div[1]/div/div[3]/div[4]"
+        names_afish_events, dates_afish_events = get_names_dates_main_page(driver,
+                                                                        fullXpath_afish_events,)
+        df_afish_events = pd.DataFrame(data={'names' : names_afish_events, 'dates_day_mon' : dates_afish_events})
 
-    # Заносим информацию по всем блокам в БД
-    try:
-        drop_table(DB_NAME, expected_events, USER, PASSWORD, HOST, PORT)
-        drop_table(DB_NAME, afish_events, USER, PASSWORD, HOST, PORT)
-    except:
-        pass
-    finally:
-        create_table(DB_NAME, expected_events, df_expected_events, USER, PASSWORD, HOST, PORT)
-        create_table(DB_NAME, afish_events, df_afish_events, USER, PASSWORD, HOST, PORT)
-    
-    # Закрываем драйвера
-    driver.close()
-    driver.quit()
+        # Заносим информацию по всем блокам в БД
+        try:
+            drop_table(DB_NAME, expected_events, USER, PASSWORD, HOST, PORT)
+            drop_table(DB_NAME, afish_events, USER, PASSWORD, HOST, PORT)
+        except:
+            pass
+        finally:
+            create_table(DB_NAME, expected_events, df_expected_events, USER, PASSWORD, HOST, PORT)
+            create_table(DB_NAME, afish_events, df_afish_events, USER, PASSWORD, HOST, PORT)

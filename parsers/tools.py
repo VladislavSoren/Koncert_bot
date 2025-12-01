@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import math
 import time
 from functools import wraps
@@ -26,8 +27,6 @@ def get_parsing_indexes(start_ind, end_ind, count_bot):
 def clean_chrome_tmp():
     shutil.rmtree("/tmp/.com.google.*", ignore_errors=True)
     shutil.rmtree("/tmp/.org.chromium.*", ignore_errors=True)
-    # Path("/tmp/chromedriver.zip").unlink(missing_ok=True)
-
 
 
 # Остановка закгрузки страницы
@@ -88,6 +87,32 @@ def safe_back(driver, website, logger, retries=3):
                 return False
     return False
 
+def find_and_clicked_success(
+        driver, 
+        selectors,
+        timeout,
+        logger
+):
+    for selector in selectors:
+        try:
+            element =  WebDriverWait(driver, timeout).until(
+                EC.element_to_be_clickable((By.XPATH, selector))
+            )
+
+            try:
+                element.click()
+                logger.debug(f"Successfully clicked with selector: {selector}")
+                return True
+            except:
+                logger.debug(f"Click failed, trying next selector. Failed: {selector}")
+                continue  
+
+        except Exception as e:
+            logger.debug(f"Selector not found: {selector} - {e}")
+            continue
+    
+    return False   
+
 
 def create_driver():
     
@@ -113,8 +138,23 @@ def create_driver():
     return driver
 
 
-# Функция декоратор замера времени выполнения функции
+@contextmanager
+def driver_context():
+    """Контекстный менеджер для управления закрытием драйвера"""
+    driver = None
+    try:
+        driver = create_driver()
+        yield driver
+    finally:
+        if driver:
+            try:
+                driver.quit()
+            except:
+                pass
+
+
 def log_time(logger, description=''):
+    """Декоратор замера времени выполнения функции"""
     def inner(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
