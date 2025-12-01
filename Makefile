@@ -56,6 +56,10 @@ init_env: clean_env create_env sync_all
 run_service:
 	$(DOCKER_COMPOSE_MAIN_CMD) up app -d --build
 
+# Запуск базы
+run_db:
+	$(DOCKER_COMPOSE_MAIN_CMD) up pg -d
+
 # Запуск парсеров
 run_parsers:
 	$(DOCKER_COMPOSE_MAIN_CMD) up parsers -d --build
