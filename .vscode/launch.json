@@ -1,21 +1,36 @@
 {
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Python: Remote Attach",
-      "type": "python",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "pathMappings": [
+    "version": "0.2.0",
+    "configurations": [
         {
-          "localRoot": "${workspaceFolder}",
-          "remoteRoot": "/app"
+            "name": "Python: Remote Attach",
+            "type": "python",
+            "request": "attach",
+            "connect": {
+                "host": "localhost",
+                "port": 5678
+            },
+            "pathMappings": [
+                {
+                    "localRoot": "${workspaceFolder}",
+                    "remoteRoot": "/app"
+                }
+            ]
+        },
+        {
+            "name": "Python: Debug Tests Locally",
+            "type": "python",
+            "request": "launch",
+            "module": "pytest",
+            "args": [
+                "-v",
+                "-s",
+                "--tb=short",
+                "tests/"  // ← Запускать тесты из папки tests, а не текущий файл
+            ],
+            "console": "integratedTerminal",
+            "env": {
+                "DATABASE_URL": "postgresql://test_user:test_password@localhost:5433/test_db"
+            }
         }
-      ],
-      "justMyCode": false
-    }
-  ]
+    ]
 }
