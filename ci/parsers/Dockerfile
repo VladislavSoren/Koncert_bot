@@ -23,6 +23,9 @@ RUN apt-get update && \
     xdg-utils \
     && rm -rf /var/lib/apt/lists/*
 
+# Установка poetry
+RUN pip install --upgrade pip "poetry==2.2.1"
+
 # Установка Google Chrome
 RUN wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && \
     apt-get update && \
@@ -65,10 +68,15 @@ RUN CHROME_VERSION=$(google-chrome --version | awk '{print $3}') && \
     echo "ChromeDriver version:" && \
     /usr/local/bin/chromedriver --version
 
-# Установка Python-зависимостей
+# Установка зависимостей проекта
 WORKDIR /app
-COPY ./parsers/requirements.txt ./parsers/requirements.txt
-RUN pip install --no-cache-dir -r ./parsers/requirements.txt
+
+COPY ./parsers/poetry.lock ./parsers/pyproject.toml ./
+COPY ./parsers ./parsers
+
+RUN poetry config virtualenvs.create false --local
+
+RUN poetry install --no-ansi --only main
 
 # Устанавливаем адаптер для отладки
 RUN pip install debugpy
