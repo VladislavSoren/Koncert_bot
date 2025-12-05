@@ -9,7 +9,7 @@ import calendar_bot.utils as utils
 import datetime
 
 # Конфиденциальные данные
-from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
+from db.config import DB_NAME, USER, PASSWORD, HOST, PORT
 from db.tools import get_dates_with_events
 
 

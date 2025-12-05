@@ -8,7 +8,7 @@ import parser_CCM
 import parser_vladimirkoncert
 
 from conf.settings import BREAK_TIME_SEC
-from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
+from db.config import DB_NAME, USER, PASSWORD, HOST, PORT
 from db.tools import get_table_size
 from tools import clean_chrome_tmp
 

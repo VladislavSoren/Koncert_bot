@@ -1,14 +1,14 @@
 from sqlalchemy import create_engine, Column, BigInteger, BigInteger, String, Text, ForeignKey
 from sqlalchemy.types import DateTime
-from sqlalchemy import PrimaryKeyConstraint, UniqueConstraint, Index
+from sqlalchemy import UniqueConstraint, Index
 from sqlalchemy.orm import declarative_base
-# from sqlalchemy.schema import Index
+from sqlalchemy.dialects.postgresql import ARRAY, FLOAT
 
 from sqlalchemy.dialects.postgresql import UUID
 import uuid
 
 # Конфиденциальные данные
-from .db_config import DB_NAME, USER, PASSWORD, HOST, PORT
+from .config import DB_NAME, USER, PASSWORD, HOST, PORT
 
 
 # Функция создания движка
@@ -82,17 +82,20 @@ class EventsVladimir(Base):
     __tablename__ = 'events_vladimir'
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    year = Column(Text, nullable=True)
-    dates_year_mon_day = Column(Text, nullable=True)
-    names = Column(Text, nullable=True)
-    dates_day_mon = Column(Text, nullable=True)
-    times_events = Column(Text, nullable=True)
-    places = Column(Text, nullable=True)  # index=True
+    year = Column(String, nullable=True)
+    dates_year_mon_day = Column(String, nullable=True)
+    names = Column(String, nullable=True)
+    dates_day_mon = Column(String, nullable=True)
+    times_events = Column(String, nullable=True)
+    places = Column(String, nullable=True) 
     descriptions = Column(Text, nullable=True)
     urls_images = Column(Text, nullable=True)
     urls_payments = Column(Text, nullable=True)
     indexes_events_on_site = Column(BigInteger, nullable=True)
-    # times_events = Column(Text, nullable=True)
+
+    # Колонки для эмбеддингов
+    api_embeddings = Column(ARRAY(FLOAT), nullable=True)
+    local_embeddings = Column(ARRAY(FLOAT), nullable=True)
 
     __table_args__ = (
         UniqueConstraint("names", "dates_year_mon_day", name=f'Uniq_{__tablename__}'),
@@ -197,16 +200,3 @@ class UsersActions(Base):
     __table_args__ = (
         Index(f'index_{__tablename__}', "user_id"),  # Index для ускорения поиска по базе
     )
-
-# from sqlalchemy.orm import sessionmaker
-# Session = sessionmaker(bind=engine)
-# session = Session()
-#
-# c1 = User(
-#              id = 1,
-#              username = 'pizdat',
-#              password = 'megapass',
-#              email = 'pizdat@hui.ru',)
-#
-# session.add(c1)
-# session.commit()

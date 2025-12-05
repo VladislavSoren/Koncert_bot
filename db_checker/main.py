@@ -8,7 +8,7 @@ import datetime
 import requests
 
 from db.tools import get_dates_with_future_events, get_rows_by_date, drop_string_by_name
-from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
+from db.config import DB_NAME, USER, PASSWORD, HOST, PORT
 
 # Параметры логирования
 logging.basicConfig(filename="log_check_events.log",

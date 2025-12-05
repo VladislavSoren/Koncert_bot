@@ -13,7 +13,7 @@ import pandas as pd
 from bs4 import BeautifulSoup
 
 from conf.settings import NUMBER_PARSER_THREADS
-from db.db_config import DB_NAME, USER, PASSWORD, HOST, PORT
+from db.config import DB_NAME, USER, PASSWORD, HOST, PORT
 from db.tools import drop_table, create_table, insert_table_to_DB
 
 import logging
