@@ -39,7 +39,14 @@ services:
     sysctls:
       - net.core.somaxconn=512
     volumes:
-      - .:/app
+      - ./conf:/app/conf
+      - ./db:/app/db
+      - ./migrate_data:/app/migrate_data
+      - ./parsers:/app/parsers
+      - ./tests:/app/tests
+      - ./tools:/app/tools
+      - ./alembic.ini:/app/alembic.ini
+      - ./logs_parser.log:/app/logs_parser.log
 
   db_checker_base: &db_checker_base_template
     restart: "always"
