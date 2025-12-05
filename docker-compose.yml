@@ -41,8 +41,8 @@ services:
     volumes:
       - ./conf:/app/conf
       - ./db:/app/db
-      - ./migrate_data:/app/migrate_data
       - ./parsers:/app/parsers
+      - ./text_ai:/app/text_ai
       - ./tests:/app/tests
       - ./tools:/app/tools
       - ./alembic.ini:/app/alembic.ini
