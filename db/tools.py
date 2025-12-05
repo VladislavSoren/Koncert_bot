@@ -1,21 +1,23 @@
+from datetime import datetime
+import warnings
+import logging
+
 import pandas as pd
 import numpy as np
-import re
 import uuid
 
-import sqlalchemy as sql
 from sqlalchemy import create_engine
-from sqlalchemy import text
-from sqlalchemy.engine.url import URL
+from sqlalchemy.orm import Session
 
 import psycopg2
 from psycopg2 import OperationalError
 from contextlib import closing
 
-import warnings
-warnings.filterwarnings('ignore')
+from db.models import EventsVladimir
+from text_ai.tools import embedding_engine
 
-import logging
+
+warnings.filterwarnings('ignore')
 
 def config_log():
     logging.basicConfig(level=logging.INFO, filename="calendar_bot/py_log.log", filemode="w",
@@ -65,8 +67,6 @@ def create_connection(name_BD, user, password, host, port):
             host=host,
             port=port,
         )
-        #		print(type(connection))
-        #		print("Connection to PostgreSQL DB successful")
 
         return connection
 
@@ -440,17 +440,73 @@ def insert_table_to_DB(name_BD, name_table, user, password, host, port, df_DB):
                     con.commit()
                 except Exception as e:
                     con.commit()
-                    # logging.exception(f'Исключение: {e}, индекс тсроки: {i},  {row}')
-                    # logging.info(f'Значения в строке: {row}')
             logging.info(f'Total successfully recorded: {success_rec_count}')
             con.commit()  # !!!
 
 
+def get_new_rows(engine, df_new):
+    """
+    Возвращает DataFrame со строками, которых нет среди актуальных событий в БД.
+    Проверка уникальности по полям: names, dates_year_mon_day
+    """
+    with Session(engine) as session:
+
+        today_str = datetime.now().strftime("%Y-%m-%d")
+        
+        existing = session.query(
+            EventsVladimir.names, 
+            EventsVladimir.dates_year_mon_day
+        ).filter(
+            EventsVladimir.dates_year_mon_day >= today_str
+        ).all()
+        
+        existing_set = {record for record in existing}
+        
+        def make_key(row):
+            name = str(row['names']) if pd.notna(row['names']) else ''
+            date = str(row['dates_year_mon_day']) if pd.notna(row['dates_year_mon_day']) else ''
+            return (name, date)
+        
+        mask = df_new.apply(lambda row: make_key(row) not in existing_set, axis=1)
+        new_df = df_new[mask].copy()
+        
+        return new_df
+
+
+def add_embeddings(df):
+    """
+    Добавляет эмбеддинги для текстовых полей.
+    Возвращает DataFrame с дополнительными колонками api_embeddings и local_embeddings.
+    """
+    df = df.copy()
+    
+    if 'descriptions' in df.columns:
+        descriptions = df['descriptions'].fillna('').astype(str).tolist()
+        
+        doc_api_embeddings_list = [embedding_engine.get_doc_embedding(text) for text in descriptions]
+        doc_local_embeddings_list = [[0.0] * 256 for _ in descriptions]
+
+        df['api_embeddings'] = doc_api_embeddings_list
+        df['local_embeddings'] = doc_local_embeddings_list
+
+    return df
+
+
+def insert_new_rows(engine, df):
+    """
+    Массовая вставка строк с эмбеддингами в БД через SQLAlchemy Core.
+    """
+    if df.empty:
+        return
+    
+    records = df.to_dict('records')
+    
+    with engine.begin() as conn:
+        conn.execute(
+            EventsVladimir.__table__.insert(),
+            records
+        )
+
+
 if __name__ == '__main__':
     config_log()
-
-# 'abc' LIKE 'abc'    true
-# 'abc' LIKE 'a%'     true
-# 'abc' LIKE '_b_'    true
-# 'abc' LIKE 'c'      false
-
