@@ -1,7 +1,216 @@
 import pytest
 from unittest.mock import Mock
 from bs4 import BeautifulSoup
-import requests
+
+import docker
+import time
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
+import atexit
+import logging
+
+from db.models import EventsVladimir
+
+
+logger = logging.getLogger(__name__)
+
+
+class PostgresTestContainer:
+    """Класс для управления тестовым PostgreSQL контейнером"""
+    
+    def __init__(self, image="postgres:13-alpine", port=5433):
+        self.client = docker.from_env()
+        self.image = image
+        self.port = port
+        self.container = None
+        self.name = f"koncert-test-pg-{port}"
+        
+        # Параметры БД
+        self.user = "test_user"
+        self.password = "test_password"
+        self.db_name = "test_db"
+        self.url = f"postgresql://{self.user}:{self.password}@localhost:{port}/{self.db_name}"
+    
+    def start(self):
+        """Запускает контейнер PostgreSQL"""
+        # Удаляем старый контейнер если есть
+        try:
+            old = self.client.containers.get(self.name)
+            old.remove(force=True)
+            logger.info(f"Удалил старый контейнер {self.name}")
+        except docker.errors.NotFound:
+            pass
+        
+        # Запускаем новый контейнер
+        logger.info(f"Запускаю PostgreSQL {self.image} на порту {self.port}")
+        
+        self.container = self.client.containers.run(
+            image=self.image,
+            name=self.name,
+            environment={
+                "POSTGRES_USER": self.user,
+                "POSTGRES_PASSWORD": self.password,
+                "POSTGRES_DB": self.db_name,
+            },
+            ports={"5432/tcp": self.port},
+            detach=True,
+            remove=True,  # Автоудаление при остановке
+            tmpfs={"/var/lib/postgresql/data": ""},  # In-memory для скорости
+            # healthcheck={  # Можно добавить healthcheck
+            #     "test": ["CMD-SHELL", "pg_isready -U test_user"],
+            #     "interval": 1000000000,  # 1 секунда в наносекундах
+            #     "timeout": 3000000000,
+            #     "retries": 5
+            # }
+        )
+        
+        # Ждём пока БД станет доступна
+        self._wait_for_ready()
+        logger.info(f"PostgreSQL готов на {self.url}")
+        
+        # Регистрируем остановку при выходе
+        atexit.register(self.stop)
+        
+        return self.url
+    
+    def _wait_for_ready(self, timeout=30):
+        """Ждёт пока PostgreSQL станет доступен"""
+        start_time = time.time()
+        
+        while time.time() - start_time < timeout:
+            try:
+                # Проверяем статус контейнера
+                self.container.reload()
+                if self.container.status != "running":
+                    time.sleep(0.5)
+                    continue
+                
+                # Проверяем доступность БД
+                temp_engine = create_engine(
+                    f"postgresql://{self.user}:{self.password}@localhost:{self.port}/postgres"
+                )
+                with temp_engine.connect() as conn:
+                    conn.execute(text("SELECT 1"))
+                temp_engine.dispose()
+                return True
+                
+            except Exception as e:
+                if time.time() - start_time >= timeout:
+                    self.stop()
+                    raise TimeoutError(
+                        f"PostgreSQL не запустился за {timeout} секунд. "
+                        f"Последняя ошибка: {e}"
+                    )
+                time.sleep(1)
+        
+        self.stop()
+        raise TimeoutError(f"PostgreSQL не запустился за {timeout} секунд")
+    
+    def stop(self):
+        """Останавливает контейнер"""
+        if self.container:
+            logger.info(f"Останавливаю контейнер {self.name}")
+            try:
+                self.container.stop(timeout=10)
+            except Exception as e:
+                logger.warning(f"Ошибка при остановке контейнера: {e}")
+            self.container = None
+    
+    def get_logs(self):
+        """Возвращает логи контейнера"""
+        if self.container:
+            return self.container.logs().decode('utf-8')
+        return ""
+
+
+@pytest.fixture(scope="session")
+def postgres_container():
+    """Фикстура для тестового PostgreSQL контейнера"""
+    container = PostgresTestContainer(port=5433)  # Можно передать другой порт
+    
+    # Запускаем контейнер
+    url = container.start()
+    
+    yield container
+    
+    # Останавливаем (хотя atexit тоже вызовет)
+    container.stop()
+
+
+@pytest.fixture(scope="session")
+def test_db_url(postgres_container):
+    """URL тестовой БД"""
+    return postgres_container.url
+
+
+@pytest.fixture(scope="session")
+def test_engine(test_db_url):
+    """Engine для тестовой БД с созданием таблиц"""
+    from db.models import Base
+    
+    engine = create_engine(
+        test_db_url,
+        echo=False,  # Включайте для отладки SQL
+        pool_size=5,
+        max_overflow=10
+    )
+    
+    # Создаём таблицы
+    Base.metadata.create_all(engine)
+    logger.info("Таблицы созданы в тестовой БД")
+    
+    yield engine
+    
+    # Очистка
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+    logger.info("Тестовая БД очищена")
+
+
+@pytest.fixture(scope="session")
+def db_session(test_engine):
+    """Сессия для тестов с автоматическим rollback"""
+    Session = sessionmaker(bind=test_engine)
+    session = Session()
+    
+    try:
+        yield session
+        session.commit()  # Коммит если тест прошёл успешно
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+@pytest.fixture
+def clean_db(db_session):
+    """Очищает все таблицы перед тестом"""
+    from db.models import Base
+    
+    # Удаляем данные из всех таблиц
+    for table in reversed(Base.metadata.sorted_tables):
+        db_session.execute(table.delete())
+    db_session.commit()
+    
+    yield
+    
+    # Очистка после теста
+    for table in reversed(Base.metadata.sorted_tables):
+        db_session.execute(table.delete())
+    db_session.commit()
+
+
+@pytest.fixture(scope="session")
+def test_data(db_session):
+    """Общие тестовые данные для всех тестов"""
+    events = [
+        EventsVladimir(names="Существующий 1", dates_year_mon_day="9999-12-01", descriptions='cat'),
+        EventsVladimir(names="Существующий 2", dates_year_mon_day="9999-12-02", descriptions='dog'),
+    ]
+    db_session.add_all(events)
+    db_session.commit()
+    return events
 
 
 @pytest.fixture
