@@ -48,6 +48,30 @@ services:
       - ./alembic.ini:/app/alembic.ini
       - ./logs_parser.log:/app/logs_parser.log
 
+
+  app_base: &app_base_template
+    build: 
+      dockerfile: ./ci/app/Dockerfile
+      context: ./
+    restart: "always"
+    depends_on:
+      - pg
+    environment:
+      RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
+      DB_HOST: ${DB_HOST:-pg}
+      DB_PORT: ${DB_PORT:-5432}
+    deploy:
+      resources:
+        limits:
+          memory: ${APP_LIMITS_MEMORY}
+        reservations:
+          memory: ${APP_LIMITS_RESERVATIONS}
+      restart_policy:
+        <<: *default_restart_policy
+    sysctls:
+      - net.core.somaxconn=512
+
+
   db_checker_base: &db_checker_base_template
     restart: "always"
     build:
@@ -134,6 +158,13 @@ services:
       - "5678:5678"  # Порт отладки
     command: python -m debugpy --listen 0.0.0.0:5678 --wait-for-client parsers/main.py
 
+  app_debug:
+    <<: *app_base_template
+    ports:
+      - "6789:6789"  # Порт отладки
+    command: python -m debugpy --listen 0.0.0.0:6789 --wait-for-client music_events_bot.py
+
+
 
   db_checker:
     <<: *db_checker_base_template
@@ -142,8 +173,8 @@ services:
   db_checker_debug:
     <<: *db_checker_base_template
     ports:
-      - "5678:5678"  # Порт отладки
-    command: python -m debugpy --listen 0.0.0.0:5678 --wait-for-client db_checker/main.py
+      - "4567:4567"  # Порт отладки
+    command: python -m debugpy --listen 0.0.0.0:4567 --wait-for-client db_checker/main.py
 
 
 volumes:

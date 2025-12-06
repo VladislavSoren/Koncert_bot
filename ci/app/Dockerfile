@@ -11,6 +11,9 @@ COPY poetry.lock pyproject.toml ./
 
 RUN poetry install --no-ansi --only main
 
+# Устанавливаем адаптер для отладки
+RUN pip install debugpy
+
 COPY . .
 
 RUN chmod +x ./prestart.sh

@@ -67,6 +67,9 @@ run_parsers:
 run_parsers_debug:
 	$(DOCKER_COMPOSE_MAIN_CMD) up parsers_debug -d --build
 
+run_app_debug:
+	$(DOCKER_COMPOSE_MAIN_CMD) up app_debug -d --build
+
 
 # Запуск проверки базы
 run_db_checker:

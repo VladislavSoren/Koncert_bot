@@ -2,7 +2,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Python: Remote Attach",
+            "name": "Debug parser in container",
             "type": "python",
             "request": "attach",
             "connect": {
@@ -17,7 +17,22 @@
             ]
         },
         {
-            "name": "Python: Debug Tests Locally",
+            "name": "Debug app in container",
+            "type": "python",
+            "request": "attach",
+            "connect": {
+                "host": "localhost",
+                "port": 6789
+            },
+            "pathMappings": [
+                {
+                    "localRoot": "${workspaceFolder}",
+                    "remoteRoot": "/app"
+                }
+            ]
+        },
+        {
+            "name": "Debug tests locally",
             "type": "python",
             "request": "launch",
             "module": "pytest",
