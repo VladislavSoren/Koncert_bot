@@ -13,10 +13,10 @@ import pandas as pd
 from bs4 import BeautifulSoup
 
 from conf.settings import NUMBER_PARSER_THREADS
-from db.config import DB_NAME, USER, PASSWORD, HOST, PORT
-from db.tools import drop_table, create_table, insert_table_to_DB
+from db.config import DB_NAME, USER, PASSWORD, HOST, PORT, engine
+from db.tools import drop_table, create_table
+from text_ai.tools import insert_new_rows_with_embeddings
 
-import logging
 import datetime
 
 from parsers.log_pars_config import logger_parser
@@ -25,7 +25,6 @@ from parsers.tools import (
     get_parsing_indexes, 
     find_and_clicked_success,
     log_time, 
-    get_page_safe, 
     safe_back,
 )
 
@@ -223,7 +222,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
         'indexes_events_on_site': indexes_good_pages,
     })
 
-    insert_table_to_DB(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT, events_inf_table)
+    insert_new_rows_with_embeddings(engine, events_inf_table)
 
     # Фиксируем полное время парсинга и занесения в БД
     logger_parser.info(f"all parsing time in bot {bot_i}: {time.time() - global_parsing_time}")

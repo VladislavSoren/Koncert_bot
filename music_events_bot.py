@@ -3,6 +3,7 @@
 import calendar_bot.telegramcalendar as telegramcalendar
 import calendar_bot.utils as utils
 import calendar_bot.messages as messages
+import re
 
 import asyncio
 
@@ -21,6 +22,9 @@ from conf.settings import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
 from db.tools import *
 from datetime import datetime
 from tools.users_for_test import my_accounts, others_accounts
+from text_ai.tools import text_normalizer, top_closest_meaning_event
+
+import logging
 
 
 # Параметры логирования
@@ -284,6 +288,31 @@ async def feedback_branches(message, state: FSMContext):
     markup.add(item2)
 
     await bot.send_message(message.chat.id, 'Выберите один из вариантов', reply_markup=markup)
+
+
+# Обработка запроса на поиск событий по описанию 
+@dp.message_handler(lambda message: "?" in message.text.lower(),
+                     state='*')
+async def feedback_branches(message, state: FSMContext):
+
+    response = 'Пожалуйста введите более подробное описание 🤔'
+
+    query = text_normalizer.normalize_query(message.text)
+
+    if query:
+        top_events = top_closest_meaning_event(query)
+
+        # Форматируем вывод
+        if isinstance(top_events, list):
+            response = "Топ-3 похожих событий:\n\n" + "\n".join(
+                f"{i+1}. {event}" for i, event in enumerate(top_events)
+            )
+        else:
+            response = top_events  # Если вернулась строка с ошибкой
+
+    # Отображаем виджеты
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    await bot.send_message(message.chat.id, response, reply_markup=markup)
 
 
 # Хэндлер установки выбранного режима ОС
@@ -707,6 +736,10 @@ async def inline_calendar_handler(callback):
 logging.warning(f"Finish config handlers and functions")
 
 if __name__ == '__main__':
+    from text_ai.tools import initialize_service
+
+    initialize_service()
+
     logging.warning(f"Start polling")
     executor.start_polling(dp, skip_updates=True)
     logging.warning(f"Finish polling")

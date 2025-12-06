@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from bs4 import BeautifulSoup
 
 import docker
@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 import atexit
 import logging
+import numpy as np
 
 from db.models import EventsVladimir
 
@@ -298,3 +299,58 @@ def mock_soup_broken_links():
     </div>
     """
     return BeautifulSoup(html_content, 'html.parser')
+
+
+##########
+# text_ai
+##########
+@pytest.fixture
+def mock_events_with_embeddings():
+    """Мок событий с эмбеддингами (БЕЗ нормализации)"""
+    events = []
+    
+    bases = [
+        [1.0] + [0.0] * 255,           # Событие 1
+        [0.0, 1.0] + [0.0] * 254,      # Событие 2  
+        [0.0, 0.0, 1.0] + [0.0] * 253, # Событие 3
+        [0.7, 0.7, 0.0] + [0.0] * 253, # Событие 4
+        [0.5, -0.5, 0.5] + [0.0] * 253,# Событие 5
+    ]
+    
+    for i, base in enumerate(bases, 1):
+        mock_event = Mock()
+        mock_event.names = f"Событие {i}"
+        mock_event.api_embeddings = base
+        events.append(mock_event)
+    
+    return events
+
+
+@pytest.fixture
+def mock_embedding_engine():
+    """Мок embedding engine"""
+    mock = Mock()
+    return mock
+
+
+@pytest.fixture
+def mock_get_actual_events(mock_events_with_embeddings):
+    """Мок функции get_actual_events"""
+    with patch('text_ai.tools.get_actual_events') as mock_func:
+        mock_func.return_value = mock_events_with_embeddings
+        yield mock_func
+
+
+# @pytest.fixture
+# def mock_logger():
+#     """Фикстура для mock логгера"""
+#     with patch('module.logger') as mock_logger:
+#         yield mock_logger
+
+# @pytest.fixture
+# def mock_text_normalizer():
+#     """Фикстура для mock нормализатора"""
+#     with patch('module.text_normalizer') as mock_norm:
+#         mock_norm.normalize_concert_text = Mock(return_value="normalized")
+#         mock_norm.clean_place_text = Mock(return_value="cleaned")
+#         yield mock_norm

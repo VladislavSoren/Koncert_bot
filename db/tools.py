@@ -1,6 +1,7 @@
 from datetime import datetime
 import warnings
 import logging
+from typing import List
 
 import pandas as pd
 import numpy as np
@@ -14,7 +15,7 @@ from psycopg2 import OperationalError
 from contextlib import closing
 
 from db.models import EventsVladimir
-from text_ai.tools import embedding_engine
+from db.config import engine as db_engine
 
 
 warnings.filterwarnings('ignore')
@@ -444,6 +445,21 @@ def insert_table_to_DB(name_BD, name_table, user, password, host, port, df_DB):
             con.commit()  # !!!
 
 
+def get_actual_events_with_session(session: Session) -> List[EventsVladimir]:
+    """Получить актуальные события через переданную сессию"""
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    return session.query(EventsVladimir).filter(
+        EventsVladimir.dates_year_mon_day >= today_str
+    ).all()
+
+
+def get_actual_events():
+    with Session(db_engine) as session:
+        today_str = datetime.now().strftime("%Y-%m-%d")
+        return session.query(EventsVladimir).filter(
+            EventsVladimir.dates_year_mon_day >= today_str
+        ).all()
+
 def get_new_rows(engine, df_new):
     """
     Возвращает DataFrame со строками, которых нет среди актуальных событий в БД.
@@ -459,7 +475,7 @@ def get_new_rows(engine, df_new):
         ).filter(
             EventsVladimir.dates_year_mon_day >= today_str
         ).all()
-        
+    
         existing_set = {record for record in existing}
         
         def make_key(row):
@@ -473,29 +489,11 @@ def get_new_rows(engine, df_new):
         return new_df
 
 
-def add_embeddings(df):
-    """
-    Добавляет эмбеддинги для текстовых полей.
-    Возвращает DataFrame с дополнительными колонками api_embeddings и local_embeddings.
-    """
-    df = df.copy()
-    
-    if 'descriptions' in df.columns:
-        descriptions = df['descriptions'].fillna('').astype(str).tolist()
-        
-        doc_api_embeddings_list = [embedding_engine.get_doc_embedding(text) for text in descriptions]
-        doc_local_embeddings_list = [[0.0] * 256 for _ in descriptions]
-
-        df['api_embeddings'] = doc_api_embeddings_list
-        df['local_embeddings'] = doc_local_embeddings_list
-
-    return df
-
-
 def insert_new_rows(engine, df):
     """
     Массовая вставка строк с эмбеддингами в БД через SQLAlchemy Core.
     """
+
     if df.empty:
         return
     

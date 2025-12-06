@@ -3,7 +3,8 @@ from unittest.mock import patch
 import pandas as pd
 
 from db.models import EventsVladimir
-from db.tools import get_new_rows, add_embeddings, insert_new_rows
+from db.tools import get_new_rows, insert_new_rows
+from text_ai.tools import add_embeddings
 
 
 class TestGetNewRows:
@@ -84,12 +85,12 @@ class TestGetNewRows:
         assert expected.reset_index(drop=True).equals(df_out.reset_index(drop=True))
 
 
-@patch('db.tools.embedding_engine')
+@patch('text_ai.tools.embedding_engine')
 def test_add_embeddings(mock_embedding_engine, test_engine, db_session, test_data):
 
     mock_embedding_engine.get_doc_embedding.side_effect = lambda text: {
-        "li": [1.0] * 256,
-        "lo": [2.0] * 256
+        "Новый 1 None li": [1.0] * 256,
+        "Новый 2 None lo": [2.0] * 256
     }.get(text, [0.0] * 256)
     
     df_in = pd.DataFrame(data={
@@ -114,16 +115,16 @@ def test_add_embeddings(mock_embedding_engine, test_engine, db_session, test_dat
     assert df_emb['api_embeddings'].iloc[1] == [2.0] * 256
 
     assert mock_embedding_engine.get_doc_embedding.call_count == 2
-    mock_embedding_engine.get_doc_embedding.assert_any_call("li")
-    mock_embedding_engine.get_doc_embedding.assert_any_call("lo")
+    mock_embedding_engine.get_doc_embedding.assert_any_call("Новый 1 None li")
+    mock_embedding_engine.get_doc_embedding.assert_any_call("Новый 2 None lo")
 
 
-@patch('db.tools.embedding_engine')
+@patch('text_ai.tools.embedding_engine')
 def test_insert_new_rows(mock_embedding_engine, test_engine, db_session, test_data):
-
+    # Mock с учетом шаблона "{names} {places} {descriptions}"
     mock_embedding_engine.get_doc_embedding.side_effect = lambda text: {
-        "li": [1.0] * 256,
-        "lo": [2.0] * 256
+        "Новый 1 None li": [1.0] * 256,  # names=Новый 1, places=None, descriptions=li
+        "Новый 2 None lo": [2.0] * 256,
     }.get(text, [0.0] * 256)
     
     df_in = pd.DataFrame(data={
@@ -132,8 +133,8 @@ def test_insert_new_rows(mock_embedding_engine, test_engine, db_session, test_da
         'names': ["Новый 1", "Новый 2"],
         'dates_day_mon': ["None", "None"],
         'times_events': ["None", "None"],
-        'places': ["None", "None"],
-        'descriptions': ["li", "lo"],  # Описания для эмбеддингов
+        'places': ["None", "None"],  # Строка "None"
+        'descriptions': ["li", "lo"],
         'urls_images': ["None", "None"],
         'urls_payments': ["None", "None"],
         'indexes_events_on_site': [1, 1],
@@ -155,14 +156,19 @@ def test_insert_new_rows(mock_embedding_engine, test_engine, db_session, test_da
     assert events_sorted[0].api_embeddings == [1.0] * 256
     assert events_sorted[1].names == "Новый 2"
     assert events_sorted[1].api_embeddings == [2.0] * 256
+    
+    # Проверяем вызовы API
+    assert mock_embedding_engine.get_doc_embedding.call_count == 2
+    mock_embedding_engine.get_doc_embedding.assert_any_call("Новый 1 None li")
+    mock_embedding_engine.get_doc_embedding.assert_any_call("Новый 2 None lo")
 
 
-@patch('db.tools.embedding_engine')
-def test_all_cycle(mock_embedding_engine, test_engine, db_session,test_data):
-
+@patch('text_ai.tools.embedding_engine')
+def test_all_cycle(mock_embedding_engine, test_engine, db_session, test_data):
+    # Mock с учетом шаблона
     mock_embedding_engine.get_doc_embedding.side_effect = lambda text: {
-        "li": [1.0] * 256,
-        "lo": [2.0] * 256
+        "Новый 3 None li": [1.0] * 256,  # names=Новый 3, places=None, descriptions=li
+        "Новый 4 None lo": [2.0] * 256,
     }.get(text, [0.0] * 256)
     
     df_in = pd.DataFrame(data={
@@ -171,7 +177,7 @@ def test_all_cycle(mock_embedding_engine, test_engine, db_session,test_data):
         'names': ["Новый 3", "Новый 4"],
         'dates_day_mon': ["None", "None"],
         'times_events': ["None", "None"],
-        'places': ["None", "None"],
+        'places': ["None", "None"],  # Строка "None"
         'descriptions': ["li", "lo"],
         'urls_images': ["None", "None"],
         'urls_payments': ["None", "None"],
@@ -186,11 +192,19 @@ def test_all_cycle(mock_embedding_engine, test_engine, db_session,test_data):
         EventsVladimir.names.in_(["Новый 3", "Новый 4"])
     ).all()
     
+    assert len(inserted_rows) == 2
+    
     events_sorted = sorted(inserted_rows, key=lambda x: x.names)
     
     assert events_sorted[0].names == "Новый 3"
     assert events_sorted[0].dates_year_mon_day == "9999-12-04"
     assert events_sorted[0].api_embeddings == [1.0] * 256
+    
     assert events_sorted[1].names == "Новый 4"
     assert events_sorted[1].dates_year_mon_day == "9999-12-05"
     assert events_sorted[1].api_embeddings == [2.0] * 256
+    
+    # Проверяем вызовы API
+    assert mock_embedding_engine.get_doc_embedding.call_count == 2
+    mock_embedding_engine.get_doc_embedding.assert_any_call("Новый 3 None li")
+    mock_embedding_engine.get_doc_embedding.assert_any_call("Новый 4 None lo")
