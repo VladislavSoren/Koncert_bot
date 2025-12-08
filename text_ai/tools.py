@@ -226,9 +226,9 @@ def top_closest_meaning_event(query):
     dist = np.nan_to_num(dist, nan=1.0)
     sim = 1 - dist
     
-    top_indices = np.argsort(sim[0])[-3:][::-1]
+    top_indices = np.argsort(sim[0])[-10:][::-1]
     
-    return [actual_events[i].names for i in top_indices]    
+    return [actual_events[i] for i in top_indices]    
 
 
 def add_embeddings(df: pd.DataFrame) -> pd.DataFrame:

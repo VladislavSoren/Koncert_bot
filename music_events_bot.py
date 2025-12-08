@@ -733,6 +733,70 @@ async def inline_calendar_handler(callback):
     return urls_payments_events, names_events, dates_year_mon_day
 
 
+# Обработка запроса на поиск событий по описанию 
+@dp.message_handler(state='*')
+async def search_by_text_query(message: types.Message, state: FSMContext):
+    response = 'Пожалуйста введите более подробное описание 🤔'
+    
+    query = text_normalizer.normalize_query(message.text)
+    
+    if query and len(query) > 2:
+        top_events: List[EventsVladimir] = top_closest_meaning_event(query)
+        
+        # Форматируем вывод
+        formatted_events = []
+        
+        for event in top_events:
+
+            if not event.urls_payments:
+                continue
+
+            # Ограничиваем название до 100 символов
+            event_name = event.names
+            if len(event_name) > 100:
+                event_name = event_name[:97] + "..."
+            
+            # Форматируем дату и время
+            date_info = event.dates_day_mon or "не указано"
+            time_info = f"⏰ {event.times_events}" if event.times_events else "⏰ не указано"
+            date_time_line = f"📅 {date_info} | {time_info}"
+            
+            # Форматируем место
+            place_info = text_normalizer.clean_place_text(event.places)
+            place_info = place_info or "не указано"
+            place_line = f"📍 Место: {place_info}"
+            
+            # Форматируем ссылку (предполагаем, что она всегда есть)
+            link_line = f"🔗 Ссылка: [перейти]({event.urls_payments})"
+            
+            # Собираем событие
+            event_text = (
+                f"🎭 {event_name}\n"
+                f"{date_time_line}\n"
+                f"{place_line}\n"
+                f"{link_line}"
+            )
+            
+            formatted_events.append(event_text)
+        
+            # Если нашли 5 подходящих события, то переходим к выводу
+            if len(formatted_events) >= 5:
+                break 
+
+        # Объединяем все события с разделителем
+        response = "🤖 Рекомендую сходить на:\n\n" + \
+                   f"\n{'-' * 40}\n".join(formatted_events)
+    
+    # Отображаем виджеты
+    markup = create_main_menu()
+    await message.answer(
+        response, 
+        reply_markup=markup, 
+        parse_mode="Markdown",
+        disable_web_page_preview=True,    
+    )
+
+
 logging.warning(f"Finish config handlers and functions")
 
 if __name__ == '__main__':
