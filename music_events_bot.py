@@ -56,15 +56,16 @@ logging.warning(f"Finish config of bot")
 
 def create_main_menu():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    item0 = types.KeyboardButton("🔄 Сменить платформу", )
-    item1 = types.KeyboardButton("❤️ Самые ожидаемые концерты", )
-    item2 = types.KeyboardButton("📅 Календарь", )
+    item0 = types.KeyboardButton("📅 Календарь", )
+    item1 = types.KeyboardButton("🔄 Сменить платформу", )
+    # item2 = types.KeyboardButton("❤️ Самые ожидаемые концерты", )
+    
     item3 = types.KeyboardButton("🍪 Обратная связь", )
     item4 = types.KeyboardButton("🎁 Донат на развитие", )
 
     markup.add(item0)
     markup.add(item1)
-    markup.add(item2)
+    # markup.add(item2)
     markup.add(item3, item4)
 
     return markup
@@ -85,10 +86,10 @@ def change_town_markup():
 def change_platform_markup():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
     item1 = types.KeyboardButton("Владимир Концерт")
-    item2 = types.KeyboardButton("Бар ЦЕХ")
+    # item2 = types.KeyboardButton("Бар ЦЕХ")
     item3 = types.KeyboardButton("Центр Классической Музыки")
     markup.add(item1)
-    markup.add(item2)
+    # markup.add(item2)
     markup.add(item3)
 
     return markup
@@ -288,31 +289,6 @@ async def feedback_branches(message, state: FSMContext):
     markup.add(item2)
 
     await bot.send_message(message.chat.id, 'Выберите один из вариантов', reply_markup=markup)
-
-
-# Обработка запроса на поиск событий по описанию 
-@dp.message_handler(lambda message: "?" in message.text.lower(),
-                     state='*')
-async def feedback_branches(message, state: FSMContext):
-
-    response = 'Пожалуйста введите более подробное описание 🤔'
-
-    query = text_normalizer.normalize_query(message.text)
-
-    if query:
-        top_events = top_closest_meaning_event(query)
-
-        # Форматируем вывод
-        if isinstance(top_events, list):
-            response = "Топ-3 похожих событий:\n\n" + "\n".join(
-                f"{i+1}. {event}" for i, event in enumerate(top_events)
-            )
-        else:
-            response = top_events  # Если вернулась строка с ошибкой
-
-    # Отображаем виджеты
-    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    await bot.send_message(message.chat.id, response, reply_markup=markup)
 
 
 # Хэндлер установки выбранного режима ОС
