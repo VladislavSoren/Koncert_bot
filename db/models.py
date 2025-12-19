@@ -102,7 +102,31 @@ class EventsVladimir(Base):
     )
 
 
-# События Владимир
+# События Иваново
+class EventsIvanovo(Base):
+    __tablename__ = 'events_ivanovo'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    year = Column(String, nullable=True)
+    dates_year_mon_day = Column(String, nullable=True)
+    names = Column(String, nullable=True)
+    dates_day_mon = Column(String, nullable=True)
+    times_events = Column(String, nullable=True)
+    places = Column(String, nullable=True) 
+    descriptions = Column(Text, nullable=True)
+    urls_images = Column(Text, nullable=True)
+    urls_payments = Column(Text, nullable=True)
+    indexes_events_on_site = Column(BigInteger, nullable=True)
+
+    api_embeddings = Column(ARRAY(FLOAT), nullable=True)
+    local_embeddings = Column(ARRAY(FLOAT), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("names", "dates_year_mon_day", name=f'Uniq_{__tablename__}'),
+    )
+
+
+# Ождаемые события Владимир
 class ExpectedEventsVladimir(Base):
     __tablename__ = 'expected_events_vladimir'
 
