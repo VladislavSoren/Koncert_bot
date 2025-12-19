@@ -30,6 +30,10 @@ PORT = resources.get('db', 'port', fallback="5432")
 #########
 BREAK_TIME_SEC = int(resources.get('parser', 'break_time_sec', fallback=7200))
 NUMBER_PARSER_THREADS = int(resources.get('parser', 'number_parser_threads', fallback=1))
+URL_IVANOVO = resources.get('parser', 'url_ivanovo', fallback='https://ivanovokoncert.ru')
+URL_VLADIMIR = resources.get('parser', 'url_vladimir', fallback='https://vladimirkoncert.ru')
+IVANOVO = 'Иваново'
+VLADIMIR = 'Владимир'
 
 ###############
 # yandex_cloud

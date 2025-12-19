@@ -15,7 +15,11 @@ from db.tools import (
     get_new_rows, 
     insert_new_rows,
 )
-from db.models import EventsVladimir
+from db.models import (
+    EventsIvanovo,
+    EventsVladimir,
+)
+
 from db.config import engine
 
 import time
@@ -204,9 +208,9 @@ class TextNormalizer:
 text_normalizer = TextNormalizer()
 
 
-def top_closest_meaning_event(query):
+def top_closest_meaning_event(query, model):
     
-    actual_events: List[EventsVladimir] = get_actual_events()
+    actual_events: List[EventsIvanovo | EventsVladimir] = get_actual_events(model)
     if not actual_events:
         return ["Нет актуальных событий"]
 
@@ -286,14 +290,14 @@ def add_embeddings(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def fill_embeddings_actual_events(session: Session):
+def fill_embeddings_actual_events(session: Session, model):
     """
     Заполняет эмбеддинги для актуальных событий.
     Использует переданную сессию для работы с БД.
     Гарантирует задержку 0.1 сек между запросами к API.
     """
     try:
-        actual_events = get_actual_events_with_session(session)
+        actual_events = get_actual_events_with_session(session, model)
         logger.info(f"Найдено {len(actual_events)} актуальных событий")
         
         updated_count = 0
@@ -357,13 +361,13 @@ def fill_embeddings_actual_events(session: Session):
         raise
 
 
-def insert_new_rows_with_embeddings(engine, df):
-    df = get_new_rows(engine, df)
+def insert_new_rows_with_embeddings(engine, df, model):
+    df = get_new_rows(engine, df, model)
     df = add_embeddings(df)
-    insert_new_rows(engine, df)
+    insert_new_rows(engine, df, model)
 
 
-def initialize_service():
+def initialize_service(model):
     """Инициализация сервиса при старте"""
     with Session(engine) as session:
-        fill_embeddings_actual_events(session)
+        fill_embeddings_actual_events(session, model)

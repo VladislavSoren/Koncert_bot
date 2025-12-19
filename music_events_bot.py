@@ -16,10 +16,23 @@ from aiogram.types import ParseMode
 from aiogram.utils.deep_linking import get_start_link, decode_payload
 
 # Конфиденциальные данные
-from conf.settings import API_TOKEN, DB_NAME, USER, PASSWORD, HOST, PORT
+from conf.settings import (
+    API_TOKEN, 
+    DB_NAME, 
+    USER, 
+    PASSWORD, 
+    HOST, 
+    PORT,
+    IVANOVO,
+    VLADIMIR,
+)
 
 # Функции работы с БД
 from db.tools import *
+from db.models import (
+    EventsIvanovo,
+    EventsVladimir,
+)
 from datetime import datetime
 from tools.users_for_test import my_accounts, others_accounts
 from text_ai.tools import text_normalizer, top_closest_meaning_event
@@ -73,25 +86,20 @@ def create_main_menu():
 
 def change_town_markup():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    # item1 = types.KeyboardButton("Иваново", )
-    item2 = types.KeyboardButton("Владимир")
+    item1 = types.KeyboardButton(IVANOVO)
+    item2 = types.KeyboardButton(VLADIMIR)
     # item3 = types.KeyboardButton("Кострома", )
     # item4 = types.KeyboardButton("Ярославль")
     markup.add('Мой город:')
-    # markup.add(item1, item2)
+    markup.add(item1,item2)
     # markup.add(item3, item4)
-    markup.add(item2)
     return markup
 
 def change_platform_markup():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    item1 = types.KeyboardButton("Владимир Концерт")
-    # item2 = types.KeyboardButton("Бар ЦЕХ")
-    item3 = types.KeyboardButton("Центр Классической Музыки")
-    markup.add(item1)
-    # markup.add(item2)
-    markup.add(item3)
-
+    item1 = types.KeyboardButton(IVANOVO)
+    item2 = types.KeyboardButton(VLADIMIR)
+    markup.add(item1, item2)
     return markup
 
 
@@ -151,13 +159,16 @@ def get_user_inf(message):
 # Функция получения названия таблицы с событием по имени платформы
 def get_events_table_for_platform(users_table, USER, PASSWORD, HOST, PORT, user_id):
     platform = get_platform(DB_NAME, users_table, USER, PASSWORD, HOST, PORT, user_id)
-    if platform == 'vladimirkoncert':
+    if platform == 'ivanovokoncert':
+        events_table = 'events_ivanovo'
+    elif platform == 'vladimirkoncert':
         events_table = 'events_vladimir'
-    elif platform == 'bar_zeh':
-        events_table = 'events_bar_zeh'
-    elif platform == 'ccm':
-        events_table = 'events_ccm'
     return events_table
+
+
+def get_events_table_name(message):
+    user_id = message.from_user.id
+    return get_events_table_for_platform('users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
 
 
 async def stop_states_and_set(state: FSMContext, name_state_to_set='No'):
@@ -248,28 +259,6 @@ async def handler_start(message: types.Message, state: FSMContext):
                 # Если его только занесли, то предлагаем выбрать город
                 markup = change_town_markup()
                 await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
-
-
-# Функция фиксации города юзера
-@dp.message_handler(lambda message: (message.text == "Иваново") or
-                                    (message.text == "Владимир") or
-                                    (message.text == "Кострома") or
-                                    (message.text == "Ярославль"),
-                    state='*')
-async def update_user_town(message, state: FSMContext):
-
-    # Сбрасываем все состояния
-    task = asyncio.create_task(stop_states_and_set(state))
-    status = await task
-
-    await bot.send_message(chat_id=message.chat.id,
-                           text=f'''Выбранный вами город "{message.text}"''')
-
-    markup = create_main_menu()
-    await bot.send_message(message.chat.id, 'Выбирайте что душе угодно 🙌', reply_markup=markup)
-
-    async with state.proxy() as user_request_inf:
-        user_request_inf['town'] = message.text
 
 
 # Хэндлер вывода режимов ОС
@@ -382,9 +371,8 @@ async def mark_reg_and_fill_db(message: types.Message, state: FSMContext):
 
 
 # Функция изменения платформы для юзера в БД
-@dp.message_handler(lambda message: (message.text == "Владимир Концерт") or
-                                    (message.text == "Бар ЦЕХ") or
-                                    (message.text == "Центр Классической Музыки"),
+@dp.message_handler(lambda message: (message.text == IVANOVO) or
+                                    (message.text == VLADIMIR),
                     state='*')
 async def update_platform(message, state: FSMContext):
 
@@ -402,12 +390,12 @@ async def update_platform(message, state: FSMContext):
     markup = create_main_menu()
     await bot.send_message(message.chat.id, 'Выбирайте что душе угодно 🙌', reply_markup=markup)
 
-    if new_platform == "Владимир Концерт":
+    if new_platform == IVANOVO:
+        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ivanovokoncert')
+    elif new_platform == VLADIMIR:
         update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'vladimirkoncert')
-    elif new_platform == "Бар ЦЕХ":
-        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'bar_zeh')
-    elif new_platform == "Центр Классической Музыки":
-        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ccm')
+    else:
+        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ivanovokoncert')
 
 # Функция получения самых ожидаемых событий
 @dp.message_handler(lambda message: "самые ожидаемые концерты" in message.text.lower(),
@@ -586,9 +574,6 @@ async def event_callback(callback: types.CallbackQuery, state: FSMContext):
                                text=callback.data)
 
 
-
-
-
 # Функция отправки медиагрупп юзеру
 async def post_media_groups(callback,
                             names_events,
@@ -717,7 +702,18 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
     query = text_normalizer.normalize_query(message.text)
     
     if query and len(query) > 2:
-        top_events: List[EventsVladimir] = top_closest_meaning_event(query)
+
+        table_name = get_events_table_name(message)
+
+        # Вынести в конфигу
+        platforms = {
+            'events_ivanovo': EventsIvanovo,
+            'events_vladimir': EventsVladimir,
+        }
+
+        model = platforms[table_name]
+
+        top_events: List[EventsIvanovo | EventsVladimir] = top_closest_meaning_event(query, model)
         
         # Форматируем вывод
         formatted_events = []
@@ -778,7 +774,9 @@ logging.warning(f"Finish config handlers and functions")
 if __name__ == '__main__':
     from text_ai.tools import initialize_service
 
-    initialize_service()
+    initialize_service(EventsIvanovo)
+
+    initialize_service(EventsVladimir)
 
     logging.warning(f"Start polling")
     executor.start_polling(dp, skip_updates=True)

@@ -14,7 +14,10 @@ import psycopg2
 from psycopg2 import OperationalError
 from contextlib import closing
 
-from db.models import EventsVladimir
+from db.models import (
+    EventsIvanovo,
+    EventsVladimir,
+)
 from db.config import engine as db_engine
 
 
@@ -445,22 +448,22 @@ def insert_table_to_DB(name_BD, name_table, user, password, host, port, df_DB):
             con.commit()  # !!!
 
 
-def get_actual_events_with_session(session: Session) -> List[EventsVladimir]:
+def get_actual_events_with_session(session: Session, model) -> List[EventsIvanovo | EventsVladimir]:
     """Получить актуальные события через переданную сессию"""
     today_str = datetime.now().strftime("%Y-%m-%d")
-    return session.query(EventsVladimir).filter(
-        EventsVladimir.dates_year_mon_day >= today_str
+    return session.query(model).filter(
+        model.dates_year_mon_day >= today_str
     ).all()
 
 
-def get_actual_events():
+def get_actual_events(model):
     with Session(db_engine) as session:
         today_str = datetime.now().strftime("%Y-%m-%d")
-        return session.query(EventsVladimir).filter(
-            EventsVladimir.dates_year_mon_day >= today_str
+        return session.query(model).filter(
+            model.dates_year_mon_day >= today_str
         ).all()
 
-def get_new_rows(engine, df_new):
+def get_new_rows(engine, df_new,  model):
     """
     Возвращает DataFrame со строками, которых нет среди актуальных событий в БД.
     Проверка уникальности по полям: names, dates_year_mon_day
@@ -470,10 +473,10 @@ def get_new_rows(engine, df_new):
         today_str = datetime.now().strftime("%Y-%m-%d")
         
         existing = session.query(
-            EventsVladimir.names, 
-            EventsVladimir.dates_year_mon_day
+            model.names, 
+            model.dates_year_mon_day
         ).filter(
-            EventsVladimir.dates_year_mon_day >= today_str
+            model.dates_year_mon_day >= today_str
         ).all()
     
         existing_set = {record for record in existing}
@@ -489,7 +492,7 @@ def get_new_rows(engine, df_new):
         return new_df
 
 
-def insert_new_rows(engine, df):
+def insert_new_rows(engine, df, model):
     """
     Массовая вставка строк с эмбеддингами в БД через SQLAlchemy Core.
     """
@@ -501,7 +504,7 @@ def insert_new_rows(engine, df):
     
     with engine.begin() as conn:
         conn.execute(
-            EventsVladimir.__table__.insert(),
+            model.__table__.insert(),
             records
         )
 

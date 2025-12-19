@@ -112,8 +112,16 @@ def get_inf_one_event_dict(inf_dict, soup_obj, base_site_path):
     return inf_dict
 
 
-def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i, target_table_in_DB,
-                                 stop_process = None):
+def get_inf_dict_event_from_page(
+        website, 
+        base_site_path, 
+        bot_i, 
+        start_i, 
+        end_i, 
+        target_table_in_DB, 
+        model,
+        stop_process = None
+):
 
     global_parsing_time = time.time()
 
@@ -222,7 +230,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
         'indexes_events_on_site': indexes_good_pages,
     })
 
-    insert_new_rows_with_embeddings(engine, events_inf_table)
+    insert_new_rows_with_embeddings(engine, events_inf_table, model)
 
     # Фиксируем полное время парсинга и занесения в БД
     logger_parser.info(f"all parsing time in bot {bot_i}: {time.time() - global_parsing_time}")
@@ -230,7 +238,7 @@ def get_inf_dict_event_from_page(website, base_site_path, bot_i, start_i, end_i,
 
 # Функция ПАРСИНГА ВСЕХ событий ИВАНОВО_КОНЦЕРТ
 @log_time(logger=logger_parser, description='all_events')
-def get_inf_all_events(website, base_site_path, target_table_in_DB):
+def parse_events(website, base_site_path, target_table_in_DB, model):
 
     with driver_context() as driver:
         driver.get(website)
@@ -256,7 +264,8 @@ def get_inf_all_events(website, base_site_path, target_table_in_DB):
                                                         bot_i,
                                                         parsing_indexes[bot_i],
                                                         parsing_indexes[bot_i + 1],
-                                                        target_table_in_DB))
+                                                        target_table_in_DB,
+                                                        model))
                   for bot_i in range(NUMBER_PARSER_THREADS)
                   ]
 
