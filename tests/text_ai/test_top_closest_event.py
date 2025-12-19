@@ -12,10 +12,11 @@ class TestTopClosestMeaningEvent:
         mock_embedding_engine.get_query_embedding.return_value = query_emb
         
         with patch('text_ai.tools.embedding_engine', mock_embedding_engine):
-            result = top_closest_meaning_event("запрос")
+            events = top_closest_meaning_event("запрос")
         
-        expected_order = ["Событие 2", "Событие 4", "Событие 3"]
-        assert result == expected_order
+        closest_names = [event.names for event in events]
+        expected_order = ["Событие 2", "Событие 4", "Событие 3", "Событие 1", "Событие 5"]
+        assert closest_names == expected_order
     
     def test_exact_match(self, mock_embedding_engine, mock_get_actual_events):
         """Точное совпадение"""
@@ -24,9 +25,10 @@ class TestTopClosestMeaningEvent:
         mock_embedding_engine.get_query_embedding.return_value = query_emb
 
         with patch('text_ai.tools.embedding_engine', mock_embedding_engine):
-            result = top_closest_meaning_event("запрос")
+            events = top_closest_meaning_event("запрос")
         
-        assert result[0] == "Событие 4"
+        closest_names = [event.names for event in events]
+        assert closest_names[0] == "Событие 4"
     
     def test_no_actual_events(self, mock_embedding_engine):
         """Нет актуальных событий"""
