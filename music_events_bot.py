@@ -25,6 +25,8 @@ from conf.settings import (
     PORT,
     IVANOVO,
     VLADIMIR,
+    YAR,
+    KOSTROMA,
 )
 
 # Функции работы с БД
@@ -32,6 +34,9 @@ from db.tools import *
 from db.models import (
     EventsIvanovo,
     EventsVladimir,
+    EventsYar,
+    EventsKostroma,
+    UsersVladimir,
 )
 from datetime import datetime
 from tools.users_for_test import my_accounts, others_accounts
@@ -50,6 +55,17 @@ logging.warning(f"Finish logging config")
 
 expected_events = 'expected_events_vladimir'
 afish_events = 'afish_events_vladimir'
+
+
+EventsIvanovo.__tablename__
+
+PLATFORMS_MODELS_DICT = {
+    EventsIvanovo.__tablename__: EventsIvanovo,
+    EventsVladimir.__tablename__: EventsVladimir,
+    EventsYar.__tablename__: EventsYar,
+    EventsKostroma.__tablename__: EventsKostroma,
+}
+
 
 class Program_State(StatesGroup):
     expected_mode = State()  # Режим обратной связи
@@ -84,22 +100,14 @@ def create_main_menu():
     return markup
 
 
-def change_town_markup():
-    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    item1 = types.KeyboardButton(IVANOVO)
-    item2 = types.KeyboardButton(VLADIMIR)
-    # item3 = types.KeyboardButton("Кострома", )
-    # item4 = types.KeyboardButton("Ярославль")
-    markup.add('Мой город:')
-    markup.add(item1,item2)
-    # markup.add(item3, item4)
-    return markup
-
 def change_platform_markup():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
     item1 = types.KeyboardButton(IVANOVO)
     item2 = types.KeyboardButton(VLADIMIR)
+    item3 = types.KeyboardButton(YAR)
+    item4 = types.KeyboardButton(KOSTROMA)
     markup.add(item1, item2)
+    markup.add(item3, item4)
     return markup
 
 
@@ -116,7 +124,7 @@ def get_names_imgs_pays_lists(table_name):
 
     for name, date_day_mon in zip(df_events['names'].values, df_events['dates_day_mon'].values):
         cols = 'names, urls_images, urls_payments, dates_day_mon, times_events, dates_year_mon_day'
-        name_img_pay = get_row_by_name_and_date(DB_NAME, 'events_vladimir', USER, PASSWORD, HOST, PORT, cols,  name, date_day_mon)
+        name_img_pay = get_row_by_name_and_date(DB_NAME, EventsVladimir.__tablename__, USER, PASSWORD, HOST, PORT, cols,  name, date_day_mon)
         if name_img_pay != None:
             names_events.append(name_img_pay[0])
             urls_images_events.append(name_img_pay[1])
@@ -137,8 +145,8 @@ def get_user_inf(message):
         message.from_user.username,
         message.chat.id,
         str(message.date),
-        'Владимир',
-        'vladimirkoncert'
+        VLADIMIR,
+        EventsVladimir.__tablename__,
     ]
 
     # Заполняем список информации о юзере, исключая None и очищая строки от мусора
@@ -154,21 +162,6 @@ def get_user_inf(message):
         else:
             inf_list_without_None.append('None')
     return inf_list_without_None
-
-
-# Функция получения названия таблицы с событием по имени платформы
-def get_events_table_for_platform(users_table, USER, PASSWORD, HOST, PORT, user_id):
-    platform = get_platform(DB_NAME, users_table, USER, PASSWORD, HOST, PORT, user_id)
-    if platform == 'ivanovokoncert':
-        events_table = 'events_ivanovo'
-    elif platform == 'vladimirkoncert':
-        events_table = 'events_vladimir'
-    return events_table
-
-
-def get_events_table_name(message):
-    user_id = message.from_user.id
-    return get_events_table_for_platform('users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
 
 
 async def stop_states_and_set(state: FSMContext, name_state_to_set='No'):
@@ -215,14 +208,14 @@ async def handler_start(message: types.Message, state: FSMContext):
                 urls_payments_events = user_request_inf['urls_payments_events']
                 names_events = user_request_inf['names_events']
                 dates_year_mon_day = user_request_inf['dates_year_mon_day']
-                username = get_user_username(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
+                username = get_user_username(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
 
                 # Получаем платформу, если режим 'Ожидаемые', то ставим vladimirkoncert
                 current_state = await state.get_state()
                 if current_state != 'Program_State:expected_mode':
-                    platform = get_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
+                    platform = get_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
                 else:
-                    platform = 'vladimirkoncert'
+                    platform = EventsVladimir.__tablename__
 
                 # Получаем значение стартовой реферальной ссылки на диалог юзера с ботом
                 args = message.get_args()
@@ -249,7 +242,7 @@ async def handler_start(message: types.Message, state: FSMContext):
 
             # Получаем данные для записи юзера и пытаемся занести его в базу
             new_row = get_user_inf(message)
-            recorded = insert_row(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, new_row)
+            recorded = insert_row(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, new_row)
 
             # Если юзер есть в базе, то просто обовнляем меню
             if not recorded:
@@ -257,7 +250,7 @@ async def handler_start(message: types.Message, state: FSMContext):
                 await bot.send_message(message.chat.id, 'Жду дальнейших указаний 🤖', reply_markup=markup)
             else:
                 # Если его только занесли, то предлагаем выбрать город
-                markup = change_town_markup()
+                markup = change_platform_markup()
                 await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
 
 
@@ -372,7 +365,9 @@ async def mark_reg_and_fill_db(message: types.Message, state: FSMContext):
 
 # Функция изменения платформы для юзера в БД
 @dp.message_handler(lambda message: (message.text == IVANOVO) or
-                                    (message.text == VLADIMIR),
+                                    (message.text == VLADIMIR) or
+                                    (message.text == YAR) or
+                                    (message.text == KOSTROMA),
                     state='*')
 async def update_platform(message, state: FSMContext):
 
@@ -391,11 +386,16 @@ async def update_platform(message, state: FSMContext):
     await bot.send_message(message.chat.id, 'Выбирайте что душе угодно 🙌', reply_markup=markup)
 
     if new_platform == IVANOVO:
-        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ivanovokoncert')
+        update_user_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id, EventsIvanovo.__tablename__)
     elif new_platform == VLADIMIR:
-        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'vladimirkoncert')
+        update_user_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id, EventsVladimir.__tablename__)
+    elif new_platform == YAR:
+        update_user_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id, EventsYar.__tablename__)
+    elif new_platform == KOSTROMA:
+        update_user_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id, EventsKostroma.__tablename__)
     else:
-        update_user_platform(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT, user_id, 'ivanovokoncert')
+        update_user_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id, EventsVladimir.__tablename__)
+
 
 # Функция получения самых ожидаемых событий
 @dp.message_handler(lambda message: "самые ожидаемые концерты" in message.text.lower(),
@@ -449,7 +449,7 @@ async def make_mailing(message, state: FSMContext):
 
     markup = create_main_menu()
 
-    users_vladimir = get_table(DB_NAME, 'users_vladimir', USER, PASSWORD, HOST, PORT)
+    users_vladimir = get_table(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT)
     users_id_list = users_vladimir['user_id'].values
 
     for users_id in users_id_list:
@@ -497,7 +497,7 @@ async def get_calendar(message, state: FSMContext):
     user_id = message.from_user.id
 
     # Получаем таблицу событий под выбранную юзером платформу
-    events_table_name = get_events_table_for_platform('users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
+    events_table_name = get_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
 
     task = asyncio.create_task(telegramcalendar.create_calendar(events_table_name))
 
@@ -521,14 +521,6 @@ async def change_platform(message, state: FSMContext):
 async def change_platform(message, state: FSMContext):
     markup = change_platform_markup()
     await bot.send_message(message.chat.id, 'Выберите платформу', reply_markup=markup)
-
-
-# Функция смены города
-@dp.message_handler(lambda message: (message.text == "Сменить город"),
-                    state='*')
-async def change_town(message, state: FSMContext):
-    markup = change_town_markup()
-    await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
 
 
 # Функция обработки "Прочее"
@@ -657,7 +649,7 @@ async def inline_calendar_handler(callback):
     dates_year_mon_day = np.array(['None_default'])
 
     # Получаем название таблицы событий под выбранную юзером платформу
-    events_table_name = get_events_table_for_platform('users_vladimir', USER, PASSWORD, HOST, PORT, user_id)
+    events_table_name = get_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
 
     task = asyncio.create_task(telegramcalendar.process_calendar_selection(callback, bot, events_table_name))
     selected, date = await task
@@ -703,19 +695,12 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
     
     if query and len(query) > 2:
 
-        table_name = get_events_table_name(message)
-
-        # Вынести в конфигу
-        platforms = {
-            'events_ivanovo': EventsIvanovo,
-            'events_vladimir': EventsVladimir,
-        }
-
-        model = platforms[table_name]
+        user_id = message.from_user.id
+        table_name = get_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
+        model = PLATFORMS_MODELS_DICT[table_name]
 
         top_events: List[EventsIvanovo | EventsVladimir] = top_closest_meaning_event(query, model)
         
-        # Форматируем вывод
         formatted_events = []
         
         for event in top_events:
@@ -775,8 +760,9 @@ if __name__ == '__main__':
     from text_ai.tools import initialize_service
 
     initialize_service(EventsIvanovo)
-
     initialize_service(EventsVladimir)
+    initialize_service(EventsYar)
+    initialize_service(EventsKostroma)
 
     logging.warning(f"Start polling")
     executor.start_polling(dp, skip_updates=True)

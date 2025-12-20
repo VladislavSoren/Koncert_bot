@@ -10,38 +10,30 @@ from conf.settings import (
     BREAK_TIME_SEC,
     URL_IVANOVO,
     URL_VLADIMIR,
+    URL_YAR,
+    URL_KOSTROMA,
 )
 from db.config import DB_NAME, USER, PASSWORD, HOST, PORT
 from db.tools import get_table_size
-from db.models import EventsIvanovo, EventsVladimir
+from db.models import (
+    EventsIvanovo, 
+    EventsVladimir,
+    EventsYar,
+    EventsKostroma,
+)
 from tools import clean_chrome_tmp
 
 from log_pars_config import logger_parser
 
 
-def parse_ivanovo():
-    website_all_events = f'{URL_IVANOVO}/shows'
-    base_site_path = URL_IVANOVO
-    target_table_in_DB = 'events_ivanovo'
+def parse(base_url: str, model: EventsIvanovo | EventsVladimir | EventsYar | EventsKostroma):
+    website_all_events = f'{base_url}/shows'
 
-    table_size_before_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    table_size_before_pars = get_table_size(DB_NAME, model.__tablename__, USER, PASSWORD, HOST, PORT)
 
-    parser_vladimirkoncert.parse_events(website_all_events, base_site_path, target_table_in_DB, EventsIvanovo)
+    parser_vladimirkoncert.parse_events(website_all_events, base_url, model.__tablename__, model)
 
-    table_size_after_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
-    logger_parser.info(f"events size before parsing - {table_size_before_pars}")
-    logger_parser.info(f"events size after parsing - {table_size_after_pars}")
-
-def parse_vladimir():
-    website_all_events = f'{URL_VLADIMIR}/shows'
-    base_site_path = URL_VLADIMIR
-    target_table_in_DB = 'events_vladimir'
-
-    table_size_before_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
-
-    parser_vladimirkoncert.parse_events(website_all_events, base_site_path, target_table_in_DB, EventsVladimir)
-
-    table_size_after_pars = get_table_size(DB_NAME, target_table_in_DB, USER, PASSWORD, HOST, PORT)
+    table_size_after_pars = get_table_size(DB_NAME, model.__tablename__, USER, PASSWORD, HOST, PORT)
     logger_parser.info(f"events size before parsing - {table_size_before_pars}")
     logger_parser.info(f"events size after parsing - {table_size_after_pars}")
 
@@ -51,13 +43,18 @@ while True:
     print('Parser has started!')
 
     try:
-        # Очистка НЕ нужных временных файлов
         clean_chrome_tmp()
+        parse(URL_YAR, EventsYar)
+        
+        clean_chrome_tmp()
+        parse(URL_KOSTROMA, EventsKostroma)
 
-        parse_ivanovo()
-
-        parse_vladimir()
-
+        clean_chrome_tmp()
+        parse(URL_IVANOVO, EventsIvanovo)
+        
+        clean_chrome_tmp()
+        parse(URL_VLADIMIR, EventsVladimir)
+        
     except Exception as e:
         error_msg = f"PARSER CRASHED BY UNHANDLED ERROR: {e}, NOW WAITING {BREAK_TIME_SEC}"
         logger_parser.exception(error_msg)
