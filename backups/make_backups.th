@@ -1,0 +1,41 @@
+#!/bin/bash
+
+# Функция для выполнения скрипта с проверкой
+run_script() {
+    local script_name="$1"
+    local description="$2"
+    
+    echo "=== $description ==="
+    
+    if [ -f "$script_name" ]; then
+        if bash "$script_name"; then
+            echo "✓ Успешно выполнено"
+            return 0
+        else
+            echo "✗ Ошибка при выполнении $script_name"
+            return 1
+        fi
+    else
+        echo "✗ Файл $script_name не найден"
+        return 1
+    fi
+}
+
+echo "Начинаем процесс создания бэкапов..."
+
+# 1. Очистка старых файлов
+echo "Очищаем старые файлы..."
+rm -f ./*.csv ./*.zip 2>/dev/null
+rm -rf ./events_backup_* 2>/dev/null
+
+# 2. Выполнение скриптов
+run_script "make_events_backup.th" "Бэкап таблиц events" || exit 1
+run_script "make_users_backup.th" "Бэкап таблицы users" || exit 1
+
+# 3. Показываем результат
+echo ""
+echo "✅ Все бэкапы созданы успешно!"
+echo "Созданные файлы:"
+find . -maxdepth 1 -name "*.csv" -o -name "*.zip" | while read file; do
+    echo "  - $(basename "$file")"
+done
