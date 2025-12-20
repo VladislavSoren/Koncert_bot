@@ -1,16 +1,55 @@
 #!/bin/bash
 
-# 1. Формируем имя файла с текущей датой
-FILENAME="events_vladimir_$(date +%Y_%m_%d).csv"
+# Конфигурация
 CONTAINER_NAME="koncert_bot-pg-1"
+TABLES=("events_vladimir" "events_ivanovo" "events_yar" "events_kostroma")
+ARCHIVE_NAME="events_backup_$(date +%Y_%m_%d).zip"
+TEMP_DIR="/tmp/psql_backup_$(date +%s)"
 
-# 2. Выгружаем данные из таблицы events_vladimir в CSV файл внутри контейнера
-docker exec $CONTAINER_NAME psql -U koncert -d koncert -c "\copy events_vladimir TO '/docker-entrypoint-initdb.d/$FILENAME' DELIMITER ',' CSV HEADER;"
+# Проверяем наличие zip
+if ! command -v zip &> /dev/null; then
+    echo "Утилита zip не установлена. Установите: sudo apt-get install zip"
+    exit 1
+fi
 
-# 3. Копируем файл из контейнера в текущую директорию
-docker cp $CONTAINER_NAME:/docker-entrypoint-initdb.d/$FILENAME ./$FILENAME
+# Создаем временную директорию
+mkdir -p "$TEMP_DIR"
 
-# 4. Опционально: удаляем временный файл из контейнера
-# docker exec $CONTAINER_NAME rm /docker-entrypoint-initdb.d/$FILENAME
+echo "Начинаем создание бэкапов таблиц..."
 
-echo "Данные успешно выгружены в файл: $FILENAME"
+# Проходим по всем таблицам
+for TABLE_NAME in "${TABLES[@]}"; do
+    FILENAME="${TABLE_NAME}_$(date +%Y_%m_%d_%H%M).csv"
+    TEMP_PATH="$TEMP_DIR/$FILENAME"
+    
+    echo "Выгружаем таблицу: $TABLE_NAME..."
+    
+    # Выгружаем данные из таблицы в CSV файл внутри контейнера
+    docker exec $CONTAINER_NAME psql -U koncert -d koncert \
+        -c "\copy $TABLE_NAME TO '/docker-entrypoint-initdb.d/$FILENAME' DELIMITER ',' CSV HEADER;"
+    
+    if [ $? -eq 0 ]; then
+        # Копируем файл из контейнера во временную директорию
+        docker cp $CONTAINER_NAME:/docker-entrypoint-initdb.d/$FILENAME "$TEMP_PATH"
+        
+        # Удаляем временный файл из контейнера
+        docker exec $CONTAINER_NAME rm -f /docker-entrypoint-initdb.d/$FILENAME
+        
+        echo "  ✓ Таблица $TABLE_NAME успешно выгружена"
+    else
+        echo "  ✗ Ошибка при выгрузке таблицы $TABLE_NAME"
+    fi
+done
+
+# Создаем ZIP-архив с максимальным сжатием
+echo "Создаем архив: $ARCHIVE_NAME..."
+cd "$TEMP_DIR" && zip -9 -q "../$ARCHIVE_NAME" *.csv
+cd - > /dev/null
+
+# Перемещаем архив из /tmp в текущую директорию
+mv "/tmp/events_backup_$(date +%Y_%m_%d).zip" "./$ARCHIVE_NAME" 2>/dev/null
+
+# Удаляем временную директорию
+rm -rf "$TEMP_DIR"
+
+echo "Готово! Все таблицы выгружены в ZIP-архив: $ARCHIVE_NAME"

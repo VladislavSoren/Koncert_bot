@@ -146,6 +146,7 @@ cython_debug/
 
 # Данные
 *.csv
+*.zip
 
 # дополнительно
 sup_script.py
