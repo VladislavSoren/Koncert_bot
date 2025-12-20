@@ -86,7 +86,7 @@ logging.warning(f"Finish config of bot")
 def create_main_menu():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
     item0 = types.KeyboardButton("📅 Календарь", )
-    item1 = types.KeyboardButton("🔄 Сменить платформу", )
+    item1 = types.KeyboardButton("🔄 Сменить город", )
     # item2 = types.KeyboardButton("❤️ Самые ожидаемые концерты", )
     
     item3 = types.KeyboardButton("🍪 Обратная связь", )
@@ -210,7 +210,7 @@ async def handler_start(message: types.Message, state: FSMContext):
                 dates_year_mon_day = user_request_inf['dates_year_mon_day']
                 username = get_user_username(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
 
-                # Получаем платформу, если режим 'Ожидаемые', то ставим vladimirkoncert
+                # Получаем город, если режим 'Ожидаемые', то ставим vladimirkoncert
                 current_state = await state.get_state()
                 if current_state != 'Program_State:expected_mode':
                     platform = get_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
@@ -380,10 +380,10 @@ async def update_platform(message, state: FSMContext):
     new_platform = message.text
 
     await bot.send_message(chat_id=message.chat.id,
-                           text=f'''Выбранная вами платформа "{new_platform}"📌''')
+                           text=f'''Выбранный вами город "{new_platform}"📌''')
 
     markup = create_main_menu()
-    await bot.send_message(message.chat.id, 'Выбирайте что душе угодно 🙌', reply_markup=markup)
+    await bot.send_message(message.chat.id, 'Запросите что душе угодно ✍️', reply_markup=markup)
 
     if new_platform == IVANOVO:
         update_user_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id, EventsIvanovo.__tablename__)
@@ -496,7 +496,7 @@ async def get_calendar(message, state: FSMContext):
     # Получаем информацию от юзера
     user_id = message.from_user.id
 
-    # Получаем таблицу событий под выбранную юзером платформу
+    # Получаем таблицу событий под выбранную юзером город
     events_table_name = get_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
 
     task = asyncio.create_task(telegramcalendar.create_calendar(events_table_name))
@@ -516,11 +516,11 @@ async def change_platform(message, state: FSMContext):
 
 
 # Функция смены платформы
-@dp.message_handler(lambda message: "сменить платформу" in message.text.lower(),
+@dp.message_handler(lambda message: "сменить город" in message.text.lower(),
                     state='*')
 async def change_platform(message, state: FSMContext):
     markup = change_platform_markup()
-    await bot.send_message(message.chat.id, 'Выберите платформу', reply_markup=markup)
+    await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
 
 
 # Функция обработки "Прочее"
@@ -648,7 +648,7 @@ async def inline_calendar_handler(callback):
     names_events = np.array(['None_default'])
     dates_year_mon_day = np.array(['None_default'])
 
-    # Получаем название таблицы событий под выбранную юзером платформу
+    # Получаем название таблицы событий под выбранную юзером город
     events_table_name = get_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
 
     task = asyncio.create_task(telegramcalendar.process_calendar_selection(callback, bot, events_table_name))

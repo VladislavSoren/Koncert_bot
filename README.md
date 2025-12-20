@@ -87,6 +87,11 @@ docker ps
 git clone https://github.com/VladislavSoren/Koncert_bot.git
 ``` 
 
+1.5 Установка zip
+```bash
+sudo apt install zip
+```
+
 2. Устанавливаем docker
 -  Обновление системы и установка зависимостей
 ```bash
@@ -123,7 +128,7 @@ sudo usermod -aG docker $USER
 4. Перенести бэкапы юзеров и событий на удалённый сервер c локального из migrate_data
 ```bash
 cd migrate_data
-scp ./users.csv ./events.csv root@<public IP>:/root/Koncert_bot/migrate_data/
+scp ./users.csv ./events.zip root@<public IP>:/root/Koncert_bot/migrate_data/
 ``` 
 (!) Имя сервера может отличаться
 
@@ -158,12 +163,12 @@ bash make_users_backup.th
 
 - Делаем бэкап событий (выполнять на удалённом сервере из backups)
 ```bash
-bash make_events_vladimir_backup.th
+bash make_events_backup.th
 ```
 
 - Выгружаем бэкапы на локальную машину (выполнять на локальной машине из диры куда нужно скачать бэкапы)
 ```bash
-scp root@46.149.70.142:/root/Koncert_bot/backups/*.csv ./
+scp root@85.193.94.174:/root/Koncert_bot/backups/*.{csv,zip} ./
 ```
 
 
