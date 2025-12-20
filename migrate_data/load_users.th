@@ -1,16 +1,44 @@
-# 1. Копируем CSV файл в контейнер PostgreSQL
-docker cp ./users.csv koncert_bot-pg-1:/docker-entrypoint-initdb.d/users.csv
+#!/bin/bash
 
-# 2. Выполняем загрузку данных с обработкой дубликатов
-docker exec -i koncert_bot-pg-1 psql -U koncert -d koncert << 'EOF'
--- Создаем временную таблицу-буфер с такой же структурой
+# Конфигурация
+CONTAINER_NAME="koncert_bot-pg-1"
+CSV_FILE="./users.csv"
+
+# Проверяем наличие CSV файла
+if [ ! -f "$CSV_FILE" ]; then
+    echo "❌ Файл $CSV_FILE не найден"
+    exit 1
+fi
+
+echo "Загружаем данные пользователей..."
+
+# 1. Копируем CSV файл в контейнер
+docker cp "$CSV_FILE" "$CONTAINER_NAME:/docker-entrypoint-initdb.d/users.csv"
+
+# 2. Выполняем загрузку с обновлением только поля platform
+docker exec -i "$CONTAINER_NAME" psql -U koncert -d koncert << 'EOF'
+-- Создаем временную таблицу
 CREATE TEMP TABLE temp_users AS SELECT * FROM users_vladimir WHERE false;
 
--- Загружаем данные из CSV во временную таблицу
+-- Загружаем данные из CSV
 \copy temp_users FROM '/docker-entrypoint-initdb.d/users.csv' DELIMITER ',' CSV HEADER;
 
--- Переносим только уникальные записи в основную таблицу
+-- Вставляем или обновляем только поле platform
 INSERT INTO users_vladimir 
 SELECT * FROM temp_users 
-ON CONFLICT (user_id) DO NOTHING;
+ON CONFLICT (user_id) DO UPDATE SET
+    platform = EXCLUDED.platform;
+
+-- Статистика
+SELECT 
+    'Всего записей: ' || COUNT(*) as total,
+    'Добавлено новых: ' || SUM(CASE WHEN xmax = 0 THEN 1 ELSE 0 END) as inserted,
+    'Обновлено platform: ' || SUM(CASE WHEN xmax <> 0 THEN 1 ELSE 0 END) as updated
+FROM users_vladimir 
+WHERE user_id IN (SELECT user_id FROM temp_users);
 EOF
+
+# 3. Удаляем временный файл
+docker exec "$CONTAINER_NAME" rm -f /docker-entrypoint-initdb.d/users.csv
+
+echo "✅ Готово! Поле platform обновлено."
