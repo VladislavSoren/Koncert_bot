@@ -39,8 +39,9 @@ from db.models import (
     UsersVladimir,
 )
 from datetime import datetime
-from tools.users_for_test import my_accounts, others_accounts
+from utils.users_for_test import my_accounts, others_accounts
 from text_ai.tools import text_normalizer, top_closest_meaning_event
+from utils.cache import cache_result
 
 import logging
 
@@ -654,6 +655,13 @@ async def inline_calendar_handler(callback):
     return urls_payments_events, names_events, dates_year_mon_day
 
 
+@cache_result(ttl=600)
+def log_unique_search(user_id, username, query, platform):
+    action_time = str(datetime.now().replace(second=0, microsecond=0))
+    new_row = [user_id, username, query, 'None', action_time, platform]
+    insert_row(DB_NAME, 'users_actions', USER, PASSWORD, HOST, PORT, new_row)
+
+
 # Обработка запроса на поиск событий по описанию 
 @dp.message_handler(state='*')
 async def search_by_text_query(message: types.Message, state: FSMContext):
@@ -667,32 +675,38 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
         table_name = get_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
         model = PLATFORMS_MODELS_DICT[table_name]
 
-        top_events: List[EventsIvanovo | EventsVladimir] = top_closest_meaning_event(query, model)
-        
+        top_events: List[dict] = top_closest_meaning_event(query, model)
+        log_unique_search(
+            user_id, 
+            message.from_user.username,
+            query,
+            model.__tablename__,
+        )
+
         formatted_events = []
         
         for event in top_events:
 
-            if not event.urls_payments:
+            if not event["urls_payments"]:
                 continue
 
             # Ограничиваем название до 100 символов
-            event_name = event.names
+            event_name = event["names"]
             if len(event_name) > 100:
                 event_name = event_name[:97] + "..."
             
             # Форматируем дату и время
-            date_info = event.dates_day_mon or "не указано"
-            time_info = f"⏰ {event.times_events}" if event.times_events else "⏰ не указано"
+            date_info = event["dates_day_mon"] or "не указано"
+            time_info = f'⏰ {event["times_events"]}' if event["times_events"] else "⏰ не указано"
             date_time_line = f"📅 {date_info} | {time_info}"
             
             # Форматируем место
-            place_info = text_normalizer.clean_place_text(event.places)
+            place_info = text_normalizer.clean_place_text(event["places"])
             place_info = place_info or "не указано"
             place_line = f"📍 Место: {place_info}"
             
             # Форматируем ссылку (предполагаем, что она всегда есть)
-            link_line = f"🔗 Ссылка: [перейти]({event.urls_payments})"
+            link_line = f'🔗 Ссылка: [перейти]({event["urls_payments"]})'
             
             # Собираем событие
             event_text = (

@@ -21,6 +21,7 @@ from db.models import (
 )
 
 from db.config import engine
+from utils.cache import cache_result
 
 import time
 
@@ -208,6 +209,7 @@ class TextNormalizer:
 text_normalizer = TextNormalizer()
 
 
+@cache_result(ttl=600)
 def top_closest_meaning_event(query, model):
     
     actual_events: List[EventsIvanovo | EventsVladimir] = get_actual_events(model)
@@ -232,7 +234,18 @@ def top_closest_meaning_event(query, model):
     
     top_indices = np.argsort(sim[0])[-10:][::-1]
     
-    return [actual_events[i] for i in top_indices]    
+    top_events: List[EventsIvanovo | EventsVladimir] = [actual_events[i] for i in top_indices]  
+
+    return [
+        {
+            'names': event.names,
+            'dates_day_mon': event.dates_day_mon,
+            'times_events': event.times_events,
+            'places': event.places,
+            'urls_payments': event.urls_payments,
+        }
+        for event in top_events
+    ]
 
 
 def add_embeddings(df: pd.DataFrame) -> pd.DataFrame:
