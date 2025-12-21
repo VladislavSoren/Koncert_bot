@@ -56,6 +56,7 @@ services:
     restart: "always"
     depends_on:
       - pg
+      - redis
     environment:
       RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
       DB_HOST: ${DB_HOST:-pg}
@@ -103,27 +104,8 @@ services:
 
 
   # Сервисы
-  app:
-    build: 
-      dockerfile: ./ci/app/Dockerfile
-      context: ./
-    restart: "always"
-    depends_on:
-      - pg
-    environment:
-      RESOURCES_INI_PATH: ${RESOURCES_INI_PATH:-./conf/container.ini}
-      DB_HOST: ${DB_HOST:-pg}
-      DB_PORT: ${DB_PORT:-5432}
-    deploy:
-      resources:
-        limits:
-          memory: ${APP_LIMITS_MEMORY}
-        reservations:
-          memory: ${APP_LIMITS_RESERVATIONS}
-      restart_policy:
-        <<: *default_restart_policy
-    sysctls:
-      - net.core.somaxconn=512
+  app: 
+    <<: *app_base_template
 
 
   pg:
@@ -146,6 +128,16 @@ services:
       - "${DB_PORT_OUT}:${DB_PORT}"
     volumes:
       - db-data:/var/lib/postgresql/data
+
+
+  redis:
+    image: redis:7-alpine
+    restart: "always"
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
 
 
   parsers:
@@ -179,3 +171,4 @@ services:
 
 volumes:
   db-data:
+  redis_data:
