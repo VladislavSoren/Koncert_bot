@@ -58,8 +58,9 @@ def get_inf_one_event_dict(inf_dict, soup_obj, base_site_path):
 
     # Париснг ссылки постера события
     try:
-        prod_img = soup_obj.find_all('img', class_='show-image')[0]['src']
-        url_photo = base_site_path + prod_img
+        url_photo = soup_obj.find_all('img', class_='show-image')[0]['src']
+        if 'https://' not in url_photo:
+            url_photo = base_site_path + url_photo
         inf_dict['img'] = url_photo
 
         # Проверяем полученную ссылку на палёность
@@ -70,12 +71,13 @@ def get_inf_one_event_dict(inf_dict, soup_obj, base_site_path):
 
     # Париснг ссылки на покупку билета
     try:
-        prod_payment_link = soup_obj.find_all('a', class_='btn-zakaz')[0]['href']
-        url_payment_link = base_site_path + prod_payment_link
-        inf_dict['payment_link'] = url_payment_link
+        payment_link = soup_obj.find_all('a', class_='btn-zakaz')[0]['href']
+        if 'https://' not in payment_link:
+            payment_link = base_site_path + payment_link
+        inf_dict['payment_link'] = payment_link
 
         # Проверяем полученную ссылку на палёность
-        if requests.head(url_payment_link).status_code != 200:
+        if requests.head(payment_link).status_code not in (200, 401, 403):
             inf_dict['payment_link'] = 'Bad'
     except:
         inf_dict['payment_link'] = 'None'

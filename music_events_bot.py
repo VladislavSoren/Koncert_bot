@@ -247,7 +247,7 @@ async def handler_start(message: types.Message, state: FSMContext):
             # Если юзер есть в базе, то просто обовнляем меню
             if not recorded:
                 markup = create_main_menu()
-                await bot.send_message(message.chat.id, 'Жду дальнейших указаний 🤖', reply_markup=markup)
+                await bot.send_message(message.chat.id, messages.request_to_action, reply_markup=markup)
             else:
                 # Если его только занесли, то предлагаем выбрать город
                 markup = change_platform_markup()
@@ -383,7 +383,7 @@ async def update_platform(message, state: FSMContext):
                            text=f'''Выбранный вами город "{new_platform}"📌''')
 
     markup = create_main_menu()
-    await bot.send_message(message.chat.id, 'Запросите что душе угодно ✍️', reply_markup=markup)
+    await bot.send_message(message.chat.id, messages.request_to_action, reply_markup=markup)
 
     if new_platform == IVANOVO:
         update_user_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id, EventsIvanovo.__tablename__)
@@ -437,7 +437,9 @@ async def make_mailing_test(message, state: FSMContext):
             await bot.send_message(
                 chat_id=users_id,
                 text=messages.mailing_message,
-                reply_markup=markup)
+                reply_markup=markup,
+                parse_mode='HTML',
+                )
         except:
             pass
 
@@ -461,31 +463,6 @@ async def make_mailing(message, state: FSMContext):
                 reply_markup=markup)
         except:
             pass
-
-
-# Функция получения афиши
-@dp.message_handler(lambda message: (message.text == "Афиша"),
-                    state='*')
-async def get_afish_events(message, state: FSMContext):
-
-    # Сбрасываем предыдущее состояние и устанавливаем expected_mode
-    task = asyncio.create_task(stop_states_and_set(state, 'afish_mode'))
-    status = await task
-
-    names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events, dates_year_mon_day = get_names_imgs_pays_lists(afish_events)
-
-    # Отправляем медиагруппы
-    task = asyncio.create_task(post_media_groups(message,
-                                                 names_events,
-                                                 urls_images_events,
-                                                 urls_payments_events,
-                                                 times_events,))
-    status = await task
-
-    async with state.proxy() as user_request_inf:
-        user_request_inf['urls_payments_events'] = urls_payments_events
-        user_request_inf['names_events'] = names_events
-        user_request_inf['dates_year_mon_day'] = dates_year_mon_day
 
 
 # Функция получения календаря
@@ -521,15 +498,6 @@ async def change_platform(message, state: FSMContext):
 async def change_platform(message, state: FSMContext):
     markup = change_platform_markup()
     await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
-
-
-# Функция обработки "Прочее"
-@dp.message_handler(lambda message: (message.text == "Прочее"),
-                    state='*')
-async def others(message, state: FSMContext):
-
-    await bot.send_message(chat_id=message.chat.id,
-                           text=message.text)
 
 
 # Ловим нажатие на календарь
