@@ -186,16 +186,13 @@ async def stop_states_and_set(state: FSMContext, name_state_to_set='No'):
     return 'Ready'
 
 
-@dp.message_handler(lambda message: "донат" in message.text.lower())
-async def donate_command(message: types.Message):
+async def donate_command(message: types.Message, state: FSMContext):
     await bot.send_message(message.chat.id, messages.donate_text, reply_markup=create_main_menu(), disable_web_page_preview=True)
 
 
 # Инициализация пользователя ИЛИ отправка ссылки на выбранный концерт
-@dp.message_handler(commands=["start"], state='*')
 async def handler_start(message: types.Message, state: FSMContext):
 
-    # Получаем ID юзера
     user_id = message.from_user.id
 
     async with state.proxy() as user_request_inf:
@@ -256,9 +253,7 @@ async def handler_start(message: types.Message, state: FSMContext):
 
 
 # Хэндлер вывода режимов ОС
-@dp.message_handler(lambda message: "обратная связь" in message.text.lower(),
-                     state='*')
-async def feedback_branches(message, state: FSMContext):
+async def feedback_choice(message, state: FSMContext):
 
     # Сбрасываем предыдущее состояние и устанавливаем expected_mode
     task = asyncio.create_task(stop_states_and_set(state, 'feedback'))
@@ -275,8 +270,6 @@ async def feedback_branches(message, state: FSMContext):
 
 
 # Хэндлер установки выбранного режима ОС
-@dp.message_handler(lambda message: (message.text == "✏️Оставить отзыв и 📍Поставить оценку") or (message.text == "📍Поставить оценку"),
-                    state=Program_State.feedback)
 async def feedback_branches(message, state: FSMContext):
 
     feedback_type = message.text
@@ -305,7 +298,6 @@ async def feedback_branches(message, state: FSMContext):
 
 
 # Хэндлер регистрации отзыва и вывод кнопок для выбора оценки
-@dp.message_handler(state=Program_State.feedback_review_mark)
 async def review_reg(message: types.Message, state: FSMContext):
 
     review_from_user = message.text
@@ -329,7 +321,6 @@ async def review_reg(message: types.Message, state: FSMContext):
 
 
 # Функция занесения собранной ОС в БД
-@dp.message_handler(state=Program_State.feedback_mark)
 async def mark_reg_and_fill_db(message: types.Message, state: FSMContext):
 
     mark = message.text
@@ -365,11 +356,6 @@ async def mark_reg_and_fill_db(message: types.Message, state: FSMContext):
 
 
 # Функция изменения платформы для юзера в БД
-@dp.message_handler(lambda message: (message.text == IVANOVO) or
-                                    (message.text == VLADIMIR) or
-                                    (message.text == YAR) or
-                                    (message.text == KOSTROMA),
-                    state='*')
 async def update_platform(message, state: FSMContext):
 
     # Сбрасываем все состояния
@@ -399,34 +385,6 @@ async def update_platform(message, state: FSMContext):
 
 
 # Функция получения самых ожидаемых событий
-@dp.message_handler(lambda message: "самые ожидаемые концерты" in message.text.lower(),
-                    state='*')
-async def get_expected_events(message, state: FSMContext):
-
-    # Сбрасываем предыдущее состояние и устанавливаем expected_mode
-    task = asyncio.create_task(stop_states_and_set(state, 'expected_mode'))
-    status = await task
-
-    names_events, urls_images_events, urls_payments_events, dates_day_mon, times_events, dates_year_mon_day = get_names_imgs_pays_lists(expected_events)
-
-    # Отправляем медиагруппы
-    task = asyncio.create_task(post_media_groups(message,
-                                                 names_events,
-                                                 urls_images_events,
-                                                 urls_payments_events,
-                                                 times_events,))
-    status = await task
-
-    async with state.proxy() as user_request_inf:
-        user_request_inf['urls_payments_events'] = urls_payments_events
-        user_request_inf['names_events'] = names_events
-        user_request_inf['dates_year_mon_day'] = dates_year_mon_day
-        pass
-
-
-# Функция получения самых ожидаемых событий
-@dp.message_handler(lambda message: (message.text == "Рассылкa_VladislavSoren_тест"),
-                    state='*')
 async def make_mailing_test(message, state: FSMContext):
 
     users_id_list = my_accounts + others_accounts
@@ -446,8 +404,6 @@ async def make_mailing_test(message, state: FSMContext):
 
 
 # Функция получения самых ожидаемых событий
-@dp.message_handler(lambda message: (message.text == "Рассылкa_VladislavSoren"),
-                    state='*')
 async def make_mailing(message, state: FSMContext):
 
     markup = create_main_menu()
@@ -467,8 +423,6 @@ async def make_mailing(message, state: FSMContext):
 
 
 # Функция получения календаря
-@dp.message_handler(lambda message: "календарь" in message.text.lower(),
-                    state='*')
 async def get_calendar(message, state: FSMContext):
 
     # Получаем информацию от юзера
@@ -486,23 +440,18 @@ async def get_calendar(message, state: FSMContext):
 
 
 # Функция перезапуска бота
-@dp.message_handler(lambda message: (message.text == "Перезапустить бота"),
-                    state='*')
-async def change_platform(message, state: FSMContext):
+async def restart_bot(message, state: FSMContext):
     markup = create_main_menu()
     await bot.send_message(message.chat.id, '/start', reply_markup=markup)
 
 
 # Функция смены платформы
-@dp.message_handler(lambda message: "сменить город" in message.text.lower(),
-                    state='*')
 async def change_platform(message, state: FSMContext):
     markup = change_platform_markup()
     await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
 
 
 # Ловим нажатие на календарь
-@dp.callback_query_handler(state='*')
 async def event_callback(callback: types.CallbackQuery, state: FSMContext):
 
     # Сбрасываем предыдущее состояние и устанавливаем expected_mode
@@ -663,7 +612,6 @@ def log_unique_search(user_id, username, query, platform):
 
 
 # Обработка запроса на поиск событий по описанию 
-@dp.message_handler(state='*')
 async def search_by_text_query(message: types.Message, state: FSMContext):
     response = 'Пожалуйста введите более подробное описание 🤔'
     
@@ -736,7 +684,117 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
     )
 
 
-logging.warning(f"Finish config handlers and functions")
+def setup_handlers():
+    """
+    Регистрация всех хендлеров в правильном порядке
+    Порядок ВАЖЕН: от самых специфичных к самым общим
+    """
+    
+    # 1. КОМАНДЫ (commands= имеют высокий приоритет)
+    dp.register_message_handler(
+        handler_start, 
+        commands=["start"], 
+        state='*'
+    )
+    
+    # 2. КОНКРЕТНЫЕ СОСТОЯНИЯ FSM (имеют высший приоритет для своего состояния)
+    # Обратная связь - выбор действия
+    dp.register_message_handler(
+        feedback_branches,
+        lambda message: message.text in ("✏️Оставить отзыв и 📍Поставить оценку", "📍Поставить оценку"),
+        state=Program_State.feedback
+    )
+    
+    # Обратная связь - отзыв
+    dp.register_message_handler(
+        review_reg,
+        state=Program_State.feedback_review_mark
+    )
+    
+    # Обратная связь - оценка
+    dp.register_message_handler(
+        mark_reg_and_fill_db,
+        state=Program_State.feedback_mark
+    )
+    
+    # 3. СПЕЦИФИЧНЫЕ ТЕКСТОВЫЕ СООБЩЕНИЯ С state='*'
+    # Выбор города (точное совпадение)
+    dp.register_message_handler(
+        update_platform,
+        lambda message: message.text in (IVANOVO, VLADIMIR, YAR, KOSTROMA),
+        state='*'
+    )
+    
+    # Рассылка тест (точное совпадение)
+    dp.register_message_handler(
+        make_mailing_test,
+        lambda message: message.text == "Рассылкa_VladislavSoren_тест",
+        state='*'
+    )
+    
+    # Рассылка основная (точное совпадение)
+    dp.register_message_handler(
+        make_mailing,
+        lambda message: message.text == "Рассылкa_VladislavSoren",
+        state='*'
+    )
+    
+    # Перезапустить бота (точное совпадение)
+    dp.register_message_handler(
+        restart_bot,
+        lambda message: message.text == "Перезапустить бота",
+        state='*'
+    )
+    
+    # 4. ТЕКСТ С КЛЮЧЕВЫМИ СЛОВАМИ С state='*'
+    # Донат - должен быть ДО search_by_text_query
+    dp.register_message_handler(
+        donate_command,
+        lambda message: "донат" in message.text.lower(),
+        state='*'  # ловим в ЛЮБОМ состоянии
+    )
+    
+    # Обратная связь (ключевое слово)
+    dp.register_message_handler(
+        feedback_choice,
+        lambda message: "обратная связь" in message.text.lower(),
+        state='*'
+    )
+    
+    # Календарь (ключевое слово)
+    dp.register_message_handler(
+        get_calendar,
+        lambda message: "календарь" in message.text.lower(),
+        state='*'
+    )
+    
+    # Сменить город (ключевое слово)
+    dp.register_message_handler(
+        change_platform,
+        lambda message: "сменить город" in message.text.lower(),
+        state='*'
+    )
+    
+    # 5. САМЫЙ ОБЩИЙ ХЕНДЛЕР - поиск по тексту
+    # Регистрируется ПОСЛЕ ВСЕХ специфичных хендлеров
+    dp.register_message_handler(
+        search_by_text_query,
+        state='*',
+        content_types=types.ContentTypes.TEXT  # только текстовые сообщения
+    )
+    
+    # 6. CALLBACK ХЕНДЛЕР (отдельный тип)
+    dp.register_callback_query_handler(
+        event_callback,
+        state='*'
+    )
+
+# Вызов функции настройки
+setup_handlers()
+
+
+logging.info(f"Finish config handlers and functions")
+
 
 if __name__ == '__main__':
     from text_ai.tools import initialize_service
@@ -749,4 +807,3 @@ if __name__ == '__main__':
     logging.warning(f"Start polling")
     executor.start_polling(dp, skip_updates=True)
     logging.warning(f"Finish polling")
-
