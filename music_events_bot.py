@@ -398,7 +398,7 @@ async def make_mailing_test(message, state: FSMContext):
                 text=messages.mailing_message,
                 reply_markup=markup,
                 parse_mode='HTML',
-                )
+            )
         except:
             pass
 
@@ -417,7 +417,9 @@ async def make_mailing(message, state: FSMContext):
             await bot.send_message(
                 chat_id=users_id,
                 text=messages.mailing_message,
-                reply_markup=markup)
+                reply_markup=markup,
+                parse_mode='HTML',
+            )
         except:
             pass
 
