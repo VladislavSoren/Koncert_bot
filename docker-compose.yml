@@ -9,7 +9,6 @@ x-restart_policy: &default_restart_policy
 services:
   # Шаблоны
   parsers_base: &parsers_base_template
-    restart: "always"
     build:
       dockerfile: ./ci/parsers/Dockerfile
       context: ./
@@ -53,7 +52,6 @@ services:
     build: 
       dockerfile: ./ci/app/Dockerfile
       context: ./
-    restart: "always"
     depends_on:
       - pg
       - redis
@@ -74,7 +72,6 @@ services:
 
 
   db_checker_base: &db_checker_base_template
-    restart: "always"
     build:
       dockerfile: ./ci/db_checker/Dockerfile
       context: ./
@@ -106,7 +103,7 @@ services:
   # Сервисы
   app: 
     <<: *app_base_template
-
+    restart: "always"
 
   pg:
     image: postgres:13
@@ -142,6 +139,7 @@ services:
 
   parsers:
     <<: *parsers_base_template
+    restart: "always"
     command: python -u parsers/main.py
 
   parsers_debug:
@@ -160,6 +158,7 @@ services:
 
   db_checker:
     <<: *db_checker_base_template
+    restart: "always"
     command: python -u db_checker/main.py
   
   db_checker_debug:
