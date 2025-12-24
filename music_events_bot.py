@@ -249,7 +249,7 @@ async def handler_start(message: types.Message, state: FSMContext):
             else:
                 # Если его только занесли, то предлагаем выбрать город
                 markup = change_platform_markup()
-                await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
+                await bot.send_message(message.chat.id, messages.choose_city, reply_markup=markup)
 
 
 # Хэндлер вывода режимов ОС
@@ -450,7 +450,7 @@ async def restart_bot(message, state: FSMContext):
 # Функция смены платформы
 async def change_platform(message, state: FSMContext):
     markup = change_platform_markup()
-    await bot.send_message(message.chat.id, 'Выберите город', reply_markup=markup)
+    await bot.send_message(message.chat.id, messages.choose_city, reply_markup=markup)
 
 
 # Ловим нажатие на календарь
@@ -673,8 +673,7 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
                 break 
 
         # Объединяем все события с разделителем
-        response = "🤖 Рекомендую сходить на:\n\n" + \
-                   f"\n{'-' * 40}\n".join(formatted_events)
+        response = f"\n{'-' * 40}\n".join(formatted_events)
     
     # Отображаем виджеты
     markup = create_main_menu()
