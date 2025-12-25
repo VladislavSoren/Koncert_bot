@@ -43,7 +43,7 @@ services:
       - ./parsers:/app/parsers
       - ./text_ai:/app/text_ai
       - ./tests:/app/tests
-      - ./tools:/app/tools
+      - ./utils:/app/utils
       - ./alembic.ini:/app/alembic.ini
       - ./logs_parser.log:/app/logs_parser.log
 
