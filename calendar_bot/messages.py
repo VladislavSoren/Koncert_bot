@@ -71,3 +71,9 @@ mailing_message = '''
 Команда <b>ADEPTeam</b> 🦾
 https://vk.com/adepteam
 '''
+
+mailing_message_lapca = "С наступающим, Лапка ☺️"
+
+mailing_message_lapca_tree = """
+🎄
+"""

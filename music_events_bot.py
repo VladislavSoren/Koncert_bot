@@ -39,7 +39,7 @@ from db.models import (
     UsersVladimir,
 )
 from datetime import datetime
-from utils.users_for_test import my_accounts, others_accounts
+from utils.users_for_test import my_accounts, others_accounts, lapca
 from text_ai.tools import text_normalizer, top_closest_meaning_event
 from utils.cache import cache_result
 
@@ -424,6 +424,32 @@ async def make_mailing(message, state: FSMContext):
             pass
 
 
+async def make_mailing_lapca(message, state: FSMContext):
+
+    users_id_list = lapca
+    # users_id_list = my_accounts
+    markup = create_main_menu()
+
+    for users_id in users_id_list:
+
+        try:
+            await bot.send_message(
+                chat_id=users_id,
+                text=messages.mailing_message_lapca,
+                reply_markup=markup,
+                parse_mode='HTML',
+            )
+
+            await bot.send_message(
+                chat_id=users_id,
+                text=messages.mailing_message_lapca_tree,
+                reply_markup=markup,
+                parse_mode='HTML',
+            )
+        except:
+            pass
+
+
 # Функция получения календаря
 async def get_calendar(message, state: FSMContext):
 
@@ -737,6 +763,12 @@ def setup_handlers():
     dp.register_message_handler(
         make_mailing,
         lambda message: message.text == "Рассылкa_VladislavSoren",
+        state='*'
+    )
+
+    dp.register_message_handler(
+        make_mailing_lapca,
+        lambda message: message.text == "Рассылкa_lapca",
         state='*'
     )
     
