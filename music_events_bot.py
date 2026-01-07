@@ -78,7 +78,7 @@ class Program_State(StatesGroup):
 
 
 # Создание экземпляра бота
-bot = Bot(token=API_TOKEN)
+bot = Bot(token=API_TOKEN, timeout=30)
 storage = MemoryStorage()
 dp = Dispatcher(bot, storage=storage)
 
