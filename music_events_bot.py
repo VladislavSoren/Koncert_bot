@@ -706,7 +706,7 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
     await message.answer(
         response, 
         reply_markup=markup, 
-        parse_mode="Markdown",
+        parse_mode="HTML",
         disable_web_page_preview=True,    
     )
 
