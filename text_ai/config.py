@@ -21,7 +21,7 @@ class TextAILogger:
             
             # Создаем handler
             file_handler = logging.FileHandler(
-                'text_ai.log', 
+                'logs/text_ai.log', 
                 mode='a', 
                 encoding='utf-8'
             )

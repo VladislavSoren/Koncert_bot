@@ -69,7 +69,8 @@ services:
         <<: *default_restart_policy
     sysctls:
       - net.core.somaxconn=512
-
+    volumes:
+      - ./logs:/app/logs
 
   db_checker_base: &db_checker_base_template
     build:

@@ -23,9 +23,6 @@ from db.config import engine as db_engine
 
 warnings.filterwarnings('ignore')
 
-def config_log():
-    logging.basicConfig(level=logging.INFO, filename="calendar_bot/py_log.log", filemode="w",
-                        format="%(asctime)s %(levelname)s %(message)s")
 
 # Класс пользовательских исключений
 class AuthError(Exception): pass
@@ -507,7 +504,3 @@ def insert_new_rows(engine, df, model):
             model.__table__.insert(),
             records
         )
-
-
-if __name__ == '__main__':
-    config_log()

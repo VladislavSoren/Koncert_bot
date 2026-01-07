@@ -47,7 +47,7 @@ import logging
 
 
 # Параметры логирования
-logging.basicConfig(filename="py_log.log",
+logging.basicConfig(filename="./logs/main_app.log",
                     filemode="w",
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
                     level=logging.INFO)
