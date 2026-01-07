@@ -123,7 +123,7 @@ services:
       restart_policy:
         <<: *default_restart_policy
     ports:
-      - "${DB_PORT_OUT}:${DB_PORT}"
+      - "127.0.0.1:${DB_PORT_OUT}:${DB_PORT}"
     volumes:
       - db-data:/var/lib/postgresql/data
 
