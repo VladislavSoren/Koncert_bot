@@ -1,5 +1,6 @@
 # text_ai/config.py
 import logging
+from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -20,6 +21,7 @@ class TextAILogger:
                 self._logger.removeHandler(handler)
             
             # Создаем handler
+            Path("logs").mkdir(exist_ok=True)
             file_handler = logging.FileHandler(
                 'logs/text_ai.log', 
                 mode='a', 

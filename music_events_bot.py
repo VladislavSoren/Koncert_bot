@@ -1,3 +1,4 @@
+from html import escape
 #!/usr/bin/python3
 
 import calendar_bot.telegramcalendar as telegramcalendar
@@ -651,8 +652,13 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
         table_name = get_platform(DB_NAME, UsersVladimir.__tablename__, USER, PASSWORD, HOST, PORT, user_id)
         model = PLATFORMS_MODELS_DICT[table_name]
 
-        top_events: List[dict] = top_closest_meaning_event(query, model)
-        log_unique_search(
+        try:
+            top_events = await asyncio.to_thread(top_closest_meaning_event, query, model)
+        except Exception:
+            logging.exception("Ошибка семантического поиска")
+            await message.answer("Поиск временно недоступен, попробуйте позднее")
+            return
+        await asyncio.to_thread(log_unique_search,
             user_id, 
             message.from_user.username,
             query,
@@ -667,9 +673,10 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
                 continue
 
             # Ограничиваем название до 100 символов
-            event_name = event["names"]
+            event_name = event["names"] or "Без названия"
             if len(event_name) > 100:
                 event_name = event_name[:97] + "..."
+            event_name = escape(event_name)
             
             # Форматируем дату и время
             date_info = event["dates_day_mon"] or "не указано"
@@ -682,7 +689,7 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
             place_line = f"📍 Место: {place_info}"
             
             # Форматируем ссылку (предполагаем, что она всегда есть)
-            link_line = f'🔗 Ссылка: [перейти]({event["urls_payments"]})'
+            link_line = f'🔗 Ссылка: <a href="{escape(event["urls_payments"], quote=True)}">перейти</a>'
             
             # Собираем событие
             event_text = (
@@ -699,7 +706,7 @@ async def search_by_text_query(message: types.Message, state: FSMContext):
                 break 
 
         # Объединяем все события с разделителем
-        response = f"\n{'-' * 40}\n".join(formatted_events)
+        response = f"\n{'-' * 40}\n".join(formatted_events) or "Подходящих мероприятий не найдено"
     
     # Отображаем виджеты
     markup = create_main_menu()

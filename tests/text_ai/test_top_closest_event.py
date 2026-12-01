@@ -1,3 +1,4 @@
+from db.models import EventsVladimir
 from unittest.mock import patch, Mock
 
 from text_ai.tools import top_closest_meaning_event
@@ -12,9 +13,9 @@ class TestTopClosestMeaningEvent:
         mock_embedding_engine.get_query_embedding.return_value = query_emb
         
         with patch('text_ai.tools.embedding_engine', mock_embedding_engine):
-            events = top_closest_meaning_event("запрос")
+            events = top_closest_meaning_event.__wrapped__("запрос", EventsVladimir)
         
-        closest_names = [event.names for event in events]
+        closest_names = [event["names"] for event in events]
         expected_order = ["Событие 2", "Событие 4", "Событие 3", "Событие 1", "Событие 5"]
         assert closest_names == expected_order
     
@@ -25,9 +26,9 @@ class TestTopClosestMeaningEvent:
         mock_embedding_engine.get_query_embedding.return_value = query_emb
 
         with patch('text_ai.tools.embedding_engine', mock_embedding_engine):
-            events = top_closest_meaning_event("запрос")
+            events = top_closest_meaning_event.__wrapped__("запрос", EventsVladimir)
         
-        closest_names = [event.names for event in events]
+        closest_names = [event["names"] for event in events]
         assert closest_names[0] == "Событие 4"
     
     def test_no_actual_events(self, mock_embedding_engine):
@@ -36,9 +37,9 @@ class TestTopClosestMeaningEvent:
         with patch('text_ai.tools.get_actual_events') as mock_func:
             mock_func.return_value = []
             
-            result = top_closest_meaning_event("запрос")
+            result = top_closest_meaning_event.__wrapped__("запрос", EventsVladimir)
 
-            assert result == ["Нет актуальных событий"]
+            assert result == []
     
     def test_no_embeddings(self, mock_embedding_engine):
         """Нет эмбеддингов у событий"""
@@ -53,6 +54,6 @@ class TestTopClosestMeaningEvent:
         with patch('text_ai.tools.get_actual_events') as mock_func:
             mock_func.return_value = events_without_emb
             
-            result = top_closest_meaning_event("запрос")
+            result = top_closest_meaning_event.__wrapped__("запрос", EventsVladimir)
             
-            assert result == ["У событий нет эмбеддингов"]
+            assert result == []
