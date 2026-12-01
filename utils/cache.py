@@ -1,27 +1,53 @@
-import redis
-import json
+"""Необязательный кеш: его отказ не останавливает основную операцию."""
+
 import functools
 import hashlib
+import json
+import logging
+import os
+from functools import lru_cache
 
-r = redis.Redis(host='redis', port=6379, decode_responses=True)
+try:
+    import redis
+except ImportError:
+    redis = None
+
+logger = logging.getLogger(__name__)
+CACHE_ERRORS = (OSError, ValueError, TypeError)
+if redis is not None:
+    CACHE_ERRORS += (redis.exceptions.RedisError,)
+
+
+@lru_cache(maxsize=1)
+def get_cache_client():
+    if redis is None:
+        return None
+    return redis.Redis(
+        host=os.getenv("REDIS_HOST", "redis"), port=int(os.getenv("REDIS_PORT", "6379")),
+        decode_responses=True, socket_connect_timeout=0.25, socket_timeout=0.25,
+    )
+
 
 def cache_result(ttl=3600):
     def decorator(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
-            key = f"{func.__module__}:{func.__name__}"
-            if args or kwargs:
-                arg_hash = hashlib.md5(
-                    str((args, sorted(kwargs.items()))).encode()
-                ).hexdigest()[:8]
-                key = f"{key}:{arg_hash}"
-            
-            cached = r.get(key)
-            if cached:
-                return json.loads(cached)
-            
+            digest = hashlib.sha256(repr((args, sorted(kwargs.items()))).encode()).hexdigest()
+            key = f"{func.__module__}:{func.__name__}:{digest}"
+            cache = None
+            try:
+                cache = get_cache_client()
+                cached = cache.get(key) if cache is not None else None
+                if cached is not None:
+                    return json.loads(cached)
+            except CACHE_ERRORS:
+                logger.warning("Кеш чтения недоступен, выполняется основная операция")
             result = func(*args, **kwargs)
-            r.setex(key, ttl, json.dumps(result))
+            if cache is not None:
+                try:
+                    cache.setex(key, ttl, json.dumps(result))
+                except CACHE_ERRORS:
+                    logger.warning("Результат получен, сохранить его в кеш не удалось")
             return result
         return wrapper
     return decorator
