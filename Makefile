@@ -111,3 +111,13 @@ delete_dangling_images:
 # Поддержка help и т.п.
 %:
 	@:
+
+
+PYTHON ?= python3
+.PHONY: test check
+
+test:
+	$(PYTHON) -m pytest --confcutdir=tests/unit tests/unit -q
+
+check: test
+	$(PYTHON) -m compileall -q text_ai utils music_events_bot.py
