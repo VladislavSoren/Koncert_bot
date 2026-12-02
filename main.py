@@ -1,3 +1,4 @@
+#!/usr/bin/python3
 """Создание и запуск приложения без сетевых действий при импорте."""
 
 import logging
@@ -47,3 +48,7 @@ def main():
     logging.info("Start polling")
     executor.start_polling(dispatcher, skip_updates=True)
     logging.info("Finish polling")
+
+
+if __name__ == "__main__":
+    main()

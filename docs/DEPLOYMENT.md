@@ -48,7 +48,7 @@
 make init_env
 cp conf/local_example.ini conf/local.ini
 . .venv/bin/activate
-python music_events_bot.py
+python main.py
 ```
 
 До запуска настройте локальный INI, доступ к PostgreSQL и Redis. Адрес Redis задаётся через `REDIS_HOST`, порт через `REDIS_PORT`. Для Redis на текущем компьютере используйте `REDIS_HOST=localhost`. Бот при запуске подготавливает эмбеддинги имеющихся мероприятий, поэтому нужны заполненная база и действующий доступ к Yandex Cloud.

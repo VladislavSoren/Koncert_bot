@@ -55,7 +55,7 @@ test:
 	$(PYTHON) -m pytest --confcutdir=tests/unit tests/unit -q
 
 check: test
-	$(PYTHON) -m compileall -q bot text_ai utils music_events_bot.py
+	$(PYTHON) -m compileall -q bot text_ai utils main.py
 
 compose_check:
 	$(DOCKER_COMPOSE_MAIN_CMD) config --quiet

@@ -18,4 +18,4 @@ COPY . .
 
 RUN chmod +x ./prestart.sh
 ENTRYPOINT ["./prestart.sh"]
-CMD ["python", "music_events_bot.py"]
+CMD ["python", "main.py"]

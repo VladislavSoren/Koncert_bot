@@ -153,7 +153,7 @@ services:
     <<: *app_base_template
     ports:
       - "6789:6789"  # Порт отладки
-    command: python -m debugpy --listen 0.0.0.0:6789 --wait-for-client music_events_bot.py
+    command: python -m debugpy --listen 0.0.0.0:6789 --wait-for-client main.py
 
 
 

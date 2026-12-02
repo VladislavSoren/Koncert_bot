@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock
 from aiogram import Bot, Dispatcher, types
 import pytest
 
-from bot.application import create_dispatcher
+from main import create_dispatcher
 from bot import routing
 
 
@@ -45,7 +45,7 @@ import json
 import sys
 from aiogram import Bot
 with patch.object(Bot, "__init__", side_effect=AssertionError("Bot created during import")), patch("psycopg2.connect", side_effect=AssertionError("Database connection")):
-    for module in ("music_events_bot", "bot.routing", "bot.handlers.common", "bot.handlers.feedback", "bot.handlers.mailing", "bot.handlers.calendar", "bot.handlers.search"):
+    for module in ("main", "bot.routing", "bot.handlers.common", "bot.handlers.feedback", "bot.handlers.mailing", "bot.handlers.calendar", "bot.handlers.search"):
         importlib.import_module(module)
 assert "yandex_cloud_ml_sdk" not in sys.modules
 print(json.dumps({"bot": Bot.get_current() is None}))
