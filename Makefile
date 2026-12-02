@@ -1,123 +1,113 @@
 SHELL := /bin/bash
+.DEFAULT_GOAL := help
 
-.PHONY: install_python create_env sync_all clean_env init_env run_service run_parsers
-
-DOCKER_COMPOSE_MAIN = docker-compose.yml
-ENV_FILE ?= ./conf/container.env
-DOCKER_COMPOSE_MAIN_CMD = docker compose -f $(DOCKER_COMPOSE_MAIN) --env-file ${ENV_FILE}
-VENV_DIR = .venv
-
-# Путь к интерпретатору в виртуальном окружении
+# Окружение Python
+PYTHON ?= python3.10
+VENV_DIR ?= .venv
 VENV_PYTHON = $(VENV_DIR)/bin/python
-VENV_PIP = $(VENV_DIR)/bin/pip
+POETRY_VERSION ?= 1.5.1
 
+# Контейнеры проекта
+DOCKER ?= docker
+PROJECT_NAME ?= koncert_bot
+DOCKER_COMPOSE_MAIN ?= docker-compose.yml
+ENV_FILE ?= ./conf/container.env
+DOCKER_COMPOSE_MAIN_CMD = $(DOCKER) compose -p "$(PROJECT_NAME)" -f "$(DOCKER_COMPOSE_MAIN)" --env-file "$(ENV_FILE)"
 
-# Установка Python и необходимых пакетов
+.PHONY: help install_python create_env sync_all clean_env init_env test check \
+        compose_check run_service run_db run_parsers run_parsers_debug \
+        run_app_debug run_db_checker run_db_checker_debug stop_all \
+        stop_all_and_remove status logs show_general_size_info \
+        show_containers_size show_images_size show_dangling_images \
+        delete_dangling_images
+
+# Справка
+help:
+	@printf '%s\n' \
+	  'Окружение: create_env, sync_all, init_env, clean_env' \
+	  'Проверки: test, check, compose_check' \
+	  'Запуск: run_service, run_db, run_parsers, run_db_checker' \
+	  'Отладка: run_app_debug, run_parsers_debug, run_db_checker_debug' \
+	  'Управление: status, logs, stop_all, stop_all_and_remove' \
+	  'Размеры: show_general_size_info, show_containers_size, show_images_size' \
+	  'Образы: show_dangling_images, delete_dangling_images' \
+	  'Параметры: PYTHON, VENV_DIR, ENV_FILE, PROJECT_NAME'
+
+# Подготовка локального окружения
 install_python:
 	sudo apt update
-	sudo apt install -y python3.10 python3.10-venv python3.10-distutils python3.10-dev
+	sudo apt install -y python3.10 python3.10-venv python3.10-dev
 
-# Подготовить виртуальное окружение
-create_env: clean_env install_python
-	@echo "🔹 Создаём виртуальное окружение..."
-	python3.10 -m venv $(VENV_DIR) --without-pip || \
-		(python3.10 -m venv $(VENV_DIR) --without-pip && true)
-	@echo "🔹 Устанавливаем pip вручную..."
-	@if [ ! -f "$(VENV_PYTHON)" ]; then \
-		echo "❌ Ошибка: виртуальное окружение не создано"; \
-		exit 1; \
-	fi
-	@curl https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py || \
-		wget https://bootstrap.pypa.io/get-pip.py -O /tmp/get-pip.py
-	$(VENV_PYTHON) /tmp/get-pip.py --quiet
-	@rm -f /tmp/get-pip.py
-	@echo "✅ Виртуальное окружение и pip установлены."
+create_env:
+	$(PYTHON) -m venv "$(VENV_DIR)"
 
-# Установить зависимости через poetry
 sync_all: create_env
-	@echo "🔹 Устанавливаем зависимости через poetry..."
-	@if ! command -v poetry &> /dev/null; then \
-		echo "⚠️ poetry не установлен. Устанавливаем..."; \
-		$(VENV_PIP) install --quiet poetry; \
-	fi
-	$(VENV_PYTHON) -m poetry install --no-root --only main --no-ansi
+	"$(VENV_PYTHON)" -m pip install "poetry==$(POETRY_VERSION)"
+	"$(VENV_PYTHON)" -m poetry install --no-root --only main --no-ansi
 
-# Очистка
+init_env: sync_all
+
 clean_env:
-	@echo "🔸 Удаляем виртуальное окружение..."
-	@rm -rf $(VENV_DIR)
+	rm -rf -- "$(VENV_DIR)"
 
-# Полная инициализация
-init_env: clean_env create_env sync_all
-	@echo "✅ Локальное окружение готово к работе!"
-
-
-# Запуск сервиса
-run_service:
-	$(DOCKER_COMPOSE_MAIN_CMD) up app -d --build
-
-# Запуск базы
-run_db:
-	$(DOCKER_COMPOSE_MAIN_CMD) up pg -d
-
-# Запуск парсеров
-run_parsers:
-	$(DOCKER_COMPOSE_MAIN_CMD) up parsers -d --build
-
-run_parsers_debug:
-	$(DOCKER_COMPOSE_MAIN_CMD) up parsers_debug -d --build
-
-run_app_debug:
-	$(DOCKER_COMPOSE_MAIN_CMD) up app_debug -d --build
-
-
-# Запуск проверки базы
-run_db_checker:
-	$(DOCKER_COMPOSE_MAIN_CMD) up db_checker -d --build
-
-run_db_checker_debug:
-	$(DOCKER_COMPOSE_MAIN_CMD) up db_checker_debug -d --build
-
-
-# Команды остановки
-stop_all:
-	@echo "Остановка всех контейнеров..."
-	@docker ps -q | xargs docker stop
-	@echo "Все контейнеры остановлены."
-
-stop_all_and_remove:
-	@echo "Остановка и удаление всех контейнеров..."
-	@docker ps -aq | xargs docker stop
-	@docker ps -aq | xargs docker rm
-	@echo "Все контейнеры удалены."
-
-
-# Служебные
-show_general_size_info:
-	docker system df -v
-
-show_containers_size:
-	docker container ls -a -s --format "table {{.Names}}\t{{.Size}}"
-
-show_images_size:
-	docker image ls --format "table {{.Repository}}\t{{.Size}}"
-
-show_dangling_images:
-	docker images -f dangling=true
-
-delete_dangling_images:
-	docker image prune -f
-
-# Поддержка help и т.п.
-%:
-	@:
-
-
-PYTHON ?= python3
-.PHONY: test check
-
+# Проверки
 test:
 	$(PYTHON) -m pytest --confcutdir=tests/unit tests/unit -q
 
 check: test
 	$(PYTHON) -m compileall -q bot text_ai utils music_events_bot.py
+
+compose_check:
+	$(DOCKER_COMPOSE_MAIN_CMD) config --quiet
+
+# Запуск компонентов
+run_service:
+	$(DOCKER_COMPOSE_MAIN_CMD) up -d --build app
+
+run_db:
+	$(DOCKER_COMPOSE_MAIN_CMD) up -d pg
+
+run_parsers:
+	$(DOCKER_COMPOSE_MAIN_CMD) up -d --build parsers
+
+run_db_checker:
+	$(DOCKER_COMPOSE_MAIN_CMD) up -d --build db_checker
+
+# Запуск с отладчиком
+run_app_debug:
+	$(DOCKER_COMPOSE_MAIN_CMD) up -d --build app_debug
+
+run_parsers_debug:
+	$(DOCKER_COMPOSE_MAIN_CMD) up -d --build parsers_debug
+
+run_db_checker_debug:
+	$(DOCKER_COMPOSE_MAIN_CMD) up -d --build db_checker_debug
+
+# Управление контейнерами проекта, постоянные тома сохраняются
+status:
+	$(DOCKER_COMPOSE_MAIN_CMD) ps --all
+
+logs:
+	$(DOCKER_COMPOSE_MAIN_CMD) logs --tail 100 -f app parsers db_checker
+
+stop_all:
+	$(DOCKER_COMPOSE_MAIN_CMD) stop
+
+stop_all_and_remove:
+	$(DOCKER_COMPOSE_MAIN_CMD) down --remove-orphans
+
+# Диагностика Docker и очистка неиспользуемых образов проекта
+show_general_size_info:
+	$(DOCKER) system df -v
+
+show_containers_size:
+	$(DOCKER) ps --all --size --filter "label=com.docker.compose.project=$(PROJECT_NAME)" --format "table {{.Names}}\t{{.Size}}"
+
+show_images_size:
+	$(DOCKER) image ls --filter "label=com.docker.compose.project=$(PROJECT_NAME)" --format "table {{.Repository}}\t{{.Size}}"
+
+show_dangling_images:
+	$(DOCKER) image ls --filter dangling=true --filter "label=com.docker.compose.project=$(PROJECT_NAME)"
+
+delete_dangling_images:
+	$(DOCKER) image prune -f --filter "label=com.docker.compose.project=$(PROJECT_NAME)"
