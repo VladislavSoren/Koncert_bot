@@ -120,4 +120,4 @@ test:
 	$(PYTHON) -m pytest --confcutdir=tests/unit tests/unit -q
 
 check: test
-	$(PYTHON) -m compileall -q text_ai utils music_events_bot.py
+	$(PYTHON) -m compileall -q bot text_ai utils music_events_bot.py
