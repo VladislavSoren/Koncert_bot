@@ -13,8 +13,13 @@ except ImportError:
     redis = None
 
 logger = logging.getLogger(__name__)
+CONNECTION_ERRORS = (OSError,)
 CACHE_ERRORS = (OSError, ValueError, TypeError)
 if redis is not None:
+    CONNECTION_ERRORS += (
+        redis.exceptions.ConnectionError,
+        redis.exceptions.TimeoutError,
+    )
     CACHE_ERRORS += (redis.exceptions.RedisError,)
 
 
@@ -40,6 +45,9 @@ def cache_result(ttl=3600):
                 cached = cache.get(key) if cache is not None else None
                 if cached is not None:
                     return json.loads(cached)
+            except CONNECTION_ERRORS:
+                cache = None
+                logger.warning("Redis недоступен, текущий вызов выполняется без кеша")
             except CACHE_ERRORS:
                 logger.warning("Кеш чтения недоступен, выполняется основная операция")
             result = func(*args, **kwargs)
